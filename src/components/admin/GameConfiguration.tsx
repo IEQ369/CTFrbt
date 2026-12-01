@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
+import FlagHelpTooltip from "../ui/FlagHelpTooltip";
 import EventPauseControls from "./EventPauseControls";
 import { useEventState } from "../event/EventState";
 import TimeInput24 from "../ui/TimeInput24";
@@ -11,6 +12,7 @@ interface GameConfig {
   endTime: string | null;
   registrationEnabled?: boolean;
   leaderboardFreezeMinutes?: number | null;
+  flagPrefix?: string | null;
 }
 
 function pad(num: number): string {
@@ -67,6 +69,8 @@ export default function GameConfiguration() {
   const [leaderboardFreezeMinutes, setLeaderboardFreezeMinutes] = useState<
     number | null
   >(null);
+  const [flagPrefix, setFlagPrefix] = useState("");
+  const [prefixHelp, setPrefixHelp] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -113,6 +117,7 @@ export default function GameConfiguration() {
       } else {
         setLeaderboardFreezeMinutes(null);
       }
+      setFlagPrefix(config?.flagPrefix ?? "");
     } catch {
       toast.error("Failed to load game config");
     } finally {
@@ -196,6 +201,7 @@ export default function GameConfiguration() {
             leaderboardFreezeMinutes === undefined
               ? undefined
               : leaderboardFreezeMinutes,
+          flagPrefix: flagPrefix.trim() === "" ? null : flagPrefix.trim(),
         }),
       });
 
@@ -231,6 +237,8 @@ export default function GameConfiguration() {
         } else {
           setLeaderboardFreezeMinutes(null);
         }
+
+        setFlagPrefix(data.config.flagPrefix ?? "");
       }
 
       await refresh();
@@ -448,6 +456,64 @@ export default function GameConfiguration() {
                 Minutes before competition end to freeze leaderboard for
                 participants. Admins always see real-time scores. Leave empty or
                 0 to disable.
+              </p>
+            </section>
+
+            <section
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "6px",
+              }}
+            >
+              <span style={headerSpan}>FLAG PREFIX (OPTIONAL)</span>
+              <div style={fieldRow}>
+                <div style={dateWrapper}>
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 6 }}
+                  >
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={flagPrefix}
+                      onChange={(e) =>
+                        setFlagPrefix(e.target.value.replace(/[^a-z]/g, ""))
+                      }
+                      disabled={saving}
+                      aria-label="Flag prefix"
+                      style={{ ...inputStyle, flex: 1 }}
+                      placeholder="scesinoel"
+                    />
+                    <FlagHelpTooltip
+                      open={prefixHelp}
+                      onToggle={() => setPrefixHelp((v) => !v)}
+                      ariaLabel="Como se ve la flag"
+                      text={
+                        <>
+                          El participante vera la flag con este formato:{" "}
+                          <span style={{ fontFamily: "var(--font-mono)" }}>
+                            {`${flagPrefix || "flag"}{team-id-aleatorio}`}
+                          </span>
+                          . Se genera al primer arranque de cada equipo en cada
+                          reto dinamico y viaja al contenedor como variable
+                          FLAG. Instancias ya iniciadas conservan su flag
+                          anterior.
+                        </>
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+              <p
+                style={{
+                  fontSize: "11px",
+                  color: "var(--fg-dim)",
+                  lineHeight: 1.5,
+                  margin: 0,
+                }}
+              >
+                Las flags de retos dinamicos se generan como prefijo{`{...}`}.
+                Solo letras minusculas (a-z). Vacio usa flag.
               </p>
             </section>
 

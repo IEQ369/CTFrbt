@@ -1,7 +1,8 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import FlagHelpTooltip from "@/components/ui/FlagHelpTooltip";
 import ExpiryCountdown from "@/components/ExpiryCountdown";
 import { useSortableTable } from "@/hooks/useSortableTable";
 
@@ -600,6 +601,15 @@ export default function ChallengesManagement({
   onSaveTtl,
 }: ChallengesManagementProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [flagPrefix, setFlagPrefix] = useState("flag");
+  const [dynamicFlagHelp, setDynamicFlagHelp] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/game", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => setFlagPrefix(data.gameConfig?.flagPrefix ?? "flag"))
+      .catch(() => {});
+  }, []);
   const sortAccessors = useMemo(
     () => ({
       title: (c: Challenge) => c.title,
@@ -675,16 +685,58 @@ export default function ChallengesManagement({
                 placeholder="Title"
                 required
               />
-              <input
-                type="text"
-                className="form-input"
-                value={form.flag}
-                onChange={(e) =>
-                  onFormChange({ ...form, flag: e.target.value })
-                }
-                placeholder="flag{...}"
-                required
-              />
+              {form.mode === "dynamic" ? (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                    justifyContent: "center",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      color: "var(--fg-muted)",
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    <span>{`${flagPrefix}{...}`}</span>
+                    <FlagHelpTooltip
+                      open={dynamicFlagHelp}
+                      onToggle={() => setDynamicFlagHelp((v) => !v)}
+                      align="right"
+                      ariaLabel="Como funciona la flag"
+                      text={
+                        <>
+                          La flag no se escribe aqui: el sistema la genera al
+                          primer arranque de cada equipo con el formato{" "}
+                          <span style={{ fontFamily: "var(--font-mono)" }}>
+                            {`${flagPrefix}{team-id-aleatorio}`}
+                          </span>
+                          . El prefijo es arbitrario y se configura en Game
+                          Configuration; el participante la descubre dentro del
+                          contenedor del reto (variable FLAG).
+                        </>
+                      }
+                    />
+                  </div>
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  className="form-input"
+                  value={form.flag}
+                  onChange={(e) =>
+                    onFormChange({ ...form, flag: e.target.value })
+                  }
+                  placeholder={`${flagPrefix}{la-flag-del-reto}`}
+                  required
+                />
+              )}
             </div>
             <textarea
               className="form-input"
