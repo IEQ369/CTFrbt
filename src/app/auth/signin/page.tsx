@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import RecaptchaWidget from "@/components/auth/RecaptchaWidget";
+import BackHome from "@/components/ui/BackHome";
+import { authMessage } from "@/lib/auth-messages";
 
 export default function SignIn() {
   const router = useRouter();
@@ -41,7 +43,7 @@ export default function SignIn() {
     const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
     if (siteKey && !recaptchaToken) {
       setLoading(false);
-      toast.error("Please complete the captcha verification");
+      toast.error("Completa la verificación de seguridad");
       setRecaptchaError(true);
       return;
     }
@@ -55,24 +57,18 @@ export default function SignIn() {
       });
 
       if (result?.error) {
-        if (result.error === "CredentialsSignin") {
-          toast.error(
-            "Invalid credentials or too many attempts. Try again shortly.",
-          );
-        } else {
-          toast.error(result.error);
-        }
+        toast.error(authMessage(result.error));
         // If captcha was the issue, reset it
         if (result.error?.toLowerCase().includes("captcha")) {
           resetRecaptcha();
         }
       } else {
-        toast.success("Signed in successfully");
+        toast.success("Sesión iniciada");
         router.push("/dashboard");
         router.refresh();
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error("Ocurrió un error. Prueba de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -80,6 +76,7 @@ export default function SignIn() {
 
   return (
     <div style={{ maxWidth: "400px", margin: "0 auto", paddingTop: "48px" }}>
+      <BackHome />
       <h1
         style={{
           fontSize: "24px",
@@ -88,7 +85,7 @@ export default function SignIn() {
           letterSpacing: "0.5px",
         }}
       >
-        Sign In
+        Iniciar sesión
       </h1>
       <p
         style={{
@@ -97,7 +94,7 @@ export default function SignIn() {
           marginBottom: "32px",
         }}
       >
-        Enter your credentials to access the platform.
+        Ingresa tus datos para acceder a la plataforma.
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -121,7 +118,7 @@ export default function SignIn() {
             className="form-input"
             value={alias}
             onChange={(e) => setAlias(e.target.value)}
-            placeholder="your_alias"
+            placeholder="tu_alias"
             required
             autoComplete="username"
             maxLength={32}
@@ -140,7 +137,7 @@ export default function SignIn() {
               letterSpacing: "1px",
             }}
           >
-            Password
+            Contraseña
           </label>
           <input
             id="signin-password"
@@ -165,7 +162,7 @@ export default function SignIn() {
               letterSpacing: "1px",
             }}
           >
-            Security Verification
+            Verificación de seguridad
           </label>
           <RecaptchaWidget
             onVerify={handleRecaptchaVerify}
@@ -181,7 +178,7 @@ export default function SignIn() {
                 marginTop: "8px",
               }}
             >
-              Captcha verification failed. Please try again.
+              Falló la verificación. Prueba de nuevo.
             </p>
           )}
         </div>
@@ -192,7 +189,7 @@ export default function SignIn() {
           disabled={loading}
           style={{ width: "100%", marginBottom: "16px" }}
         >
-          {loading ? "Signing in..." : "Sign In"}
+          {loading ? "Entrando..." : "Entrar"}
         </button>
       </form>
 
@@ -203,9 +200,9 @@ export default function SignIn() {
           textAlign: "center",
         }}
       >
-        Don&apos;t have an account?{" "}
+        ¿No tienes cuenta?{" "}
         <Link href="/auth/signup" style={{ color: "var(--fg-muted)" }}>
-          Register
+          Registrarse
         </Link>
       </p>
     </div>

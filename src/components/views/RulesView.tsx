@@ -10,9 +10,10 @@ export function RulesView() {
   const loadRules = useCallback(async () => {
     try {
       const data = (await fetchCached("/api/rules")) as { rules?: string };
-      setRules(data.rules || "");
+      setRules(data.rules || "Todavía no hay reglas publicadas.");
     } catch (error) {
       console.error("Failed to load rules:", error);
+      setRules("No se pudieron cargar las reglas. Prueba de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -34,7 +35,7 @@ export function RulesView() {
           fontSize: "14px",
         }}
       >
-        Loading rules...
+        Cargando reglas...
       </div>
     );
   }
@@ -42,7 +43,7 @@ export function RulesView() {
   return (
     <div style={{ paddingTop: "8px" }}>
       <h1 style={{ fontSize: "24px", fontWeight: 700, marginBottom: "24px" }}>
-        Rules
+        Reglas
       </h1>
 
       <div
