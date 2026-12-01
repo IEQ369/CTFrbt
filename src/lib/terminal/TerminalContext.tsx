@@ -13,7 +13,13 @@ import {
   TerminalState,
   OutputBlock,
 } from "./types";
-import { parseCommand } from "./parser";
+import {
+  answerPrompt,
+  clearTerminalPrompt,
+  hasActivePrompt,
+  parseCommand,
+  promptEcho,
+} from "./parser";
 import { useSession } from "next-auth/react";
 
 const MAX_HISTORY = 30; // Cantidad de comandos a mantener (cada uno genera 2 bloques: eco + salida)
@@ -160,6 +166,15 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
       const trimmed = cmdInput.trim();
       if (!trimmed) return;
 
+      const ctx = { state, dispatch, appendOutput, clearHistory, session };
+
+      // Navigating while a prompt is open cancels it: the command must not
+      // be taken as the answer (it could end up as a new password).
+      if (hasActivePrompt()) {
+        clearTerminalPrompt(ctx);
+        appendOutput("Prompt cancelled.", "system");
+      }
+
       // Echo command back to terminal
       appendOutput(
         `${session?.user?.alias || "guest"}@ctfrbt:${state.cwd}$ ${trimmed}`,
@@ -169,13 +184,7 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
       dispatch({ type: "SET_PROCESSING", payload: true });
 
       try {
-        await parseCommand(trimmed, {
-          state,
-          dispatch,
-          appendOutput,
-          clearHistory,
-          session,
-        });
+        await parseCommand(trimmed, ctx);
       } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : "Command failed";
         appendOutput(`Error: ${msg}`, "error");
@@ -186,9 +195,36 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
     [state, appendOutput, clearHistory, session],
   );
 
+  const submitInput = useCallback(
+    async (input: string) => {
+      if (!hasActivePrompt()) return executeCommand(input);
+      if (!input) return;
+      // "system" blocks are not offered by the arrow-key history.
+      appendOutput(
+        promptEcho(state.promptPrefix, state.inputMode, input),
+        "system",
+      );
+      answerPrompt(input, {
+        state,
+        dispatch,
+        appendOutput,
+        clearHistory,
+        session,
+      });
+    },
+    [state, appendOutput, clearHistory, session, executeCommand],
+  );
+
   return (
     <TerminalContext.Provider
-      value={{ state, dispatch, executeCommand, clearHistory, appendOutput }}
+      value={{
+        state,
+        dispatch,
+        executeCommand,
+        submitInput,
+        clearHistory,
+        appendOutput,
+      }}
     >
       {children}
     </TerminalContext.Provider>

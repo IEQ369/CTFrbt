@@ -1,4 +1,5 @@
-import { CommandContext } from "./commands";
+import type { CommandContext } from "./commands";
+import type { InputMode } from "./types";
 
 // A simple mechanism to hold state during multi-step prompts (like login)
 let activePromptCallback: ((input: string) => void) | null = null;
@@ -20,17 +21,24 @@ export const clearTerminalPrompt = (ctx: CommandContext) => {
   activePromptCallback = null;
 };
 
-export async function parseCommand(input: string, ctx: CommandContext) {
-  // If we are waiting for a specific prompt response (like a password)
-  if (ctx.state.inputMode !== "command" && activePromptCallback) {
-    const callback = activePromptCallback;
-    // Do not clear immediately if the callback needs to trigger another prompt,
-    // the callback will handle it, or we clear it by default.
-    clearTerminalPrompt(ctx);
-    callback(input);
-    return;
-  }
+export const hasActivePrompt = () => activePromptCallback !== null;
 
+/** Hands typed input to the open prompt (like a password). */
+export function answerPrompt(input: string, ctx: CommandContext) {
+  const callback = activePromptCallback;
+  // Cleared first: the callback may open the next prompt.
+  clearTerminalPrompt(ctx);
+  callback?.(input);
+}
+
+/** Echo of a prompt answer. Passwords never reach the history. */
+export const promptEcho = (
+  prefix: string,
+  mode: InputMode,
+  input: string,
+): string => (mode === "password" ? prefix : `${prefix}${input}`);
+
+export async function parseCommand(input: string, ctx: CommandContext) {
   // Parse standard commands
   const parts = input.trim().match(/(?:[^\s"]+|"[^"]*")+/g) || [];
   if (parts.length === 0) return;

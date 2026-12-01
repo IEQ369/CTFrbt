@@ -5,10 +5,16 @@ import { useTerminal } from "@/lib/terminal/TerminalContext";
 import { useSession } from "next-auth/react";
 
 export default function TerminalInput() {
-  const { state, executeCommand } = useTerminal();
+  const { state, submitInput } = useTerminal();
   const { data: session } = useSession();
   const [input, setInput] = useState("");
   const [historyIndex, setHistoryIndex] = useState(-1);
+
+  // Text typed for one prompt must not carry over to the next, nor stay
+  // readable when a password prompt is cancelled.
+  useEffect(() => {
+    setInput("");
+  }, [state.inputMode, state.promptPrefix]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Auto-focus logic
@@ -39,7 +45,7 @@ export default function TerminalInput() {
       const cmd = input;
       setInput("");
       setHistoryIndex(-1);
-      await executeCommand(cmd);
+      await submitInput(cmd);
     } else if (e.key === "Tab") {
       e.preventDefault();
       if (state.isProcessing) return;
