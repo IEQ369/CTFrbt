@@ -105,6 +105,16 @@ describe("event pause", () => {
     expect(await prisma.activityLog.count()).toBe(2);
   });
 
+  it("exposes flagPrefix on the public game config", async () => {
+    const config = await active();
+    await prisma.gameConfig.update({
+      where: { id: config.id },
+      data: { flagPrefix: "scesinoel" },
+    });
+    const state = await (await game()).json();
+    expect(state.gameConfig.flagPrefix).toBe("scesinoel");
+  });
+
   it("adjusts the existing deadline atomically, preserving concurrent adjustments", async () => {
     const config = await pause();
     mockSession(await createAdminUser());

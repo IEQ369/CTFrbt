@@ -11,22 +11,6 @@ import { getGameWindowStatus } from "@/lib/game-window";
 import { sweepExpiredThrottled } from "@/lib/instance-sweeper";
 import { generateSshPassword, sanitizeSshUser } from "@/lib/ssh-credentials";
 
-/**
- * Player team instance for a dynamic challenge (#5).
- *
- * One instance per (challenge, team). Starting one (re)creates the
- * container from the built image and publishes its single EXPOSE port on
- * a random host port (#16) — the random port doubles as the token, so it
- * is re-rolled on every start and dies with the container. Stopping
- * deletes the container; the old port/URL stop answering.
- *
- *  GET     /api/challenges/[id]/instance — state (polling)
- *  POST    /api/challenges/[id]/instance — start
- *  DELETE  /api/challenges/[id]/instance — stop
- */
-
-// Host the players reach the published port on (dev: VM LAN IP; prod:
-// 167.157.27.65 with the 20000–60000 range forwarded — see #13/#16).
 const GATEWAY_HOST = process.env.GATEWAY_HOST ?? "localhost";
 
 const accessUrlFor = (hostPort: number) =>
@@ -47,8 +31,6 @@ function toResponse(instance: {
   return {
     state: instance.state,
     accessUrl: instance.accessUrl,
-    // The container port lets the UI tell an SSH challenge (22) from an
-    // HTTP one (#17): credentials are only shown for SSH.
     containerPort:
       (instance.portMap as { containerPort?: number } | null)?.containerPort ??
       null,
@@ -82,7 +64,6 @@ async function getActor(
       ),
     };
   }
-  // Sweep expired instances before any instance read/start (#7).
   await sweepExpiredThrottled();
   return { teamId, alias: session.user.alias };
 }
@@ -107,8 +88,6 @@ export async function GET(
     return NextResponse.json({ error: "instance not found" }, { status: 404 });
   }
 
-  // Reconcile against the engine: a vanished/exited container means the
-  // instance is over (the route is dead with it).
   if (
     (instance.state === "STARTING" || instance.state === "RUNNING") &&
     instance.containerId
@@ -148,8 +127,6 @@ export async function POST(
   const actor = await getActor();
   if ("error" in actor) return actor.error;
 
-  // No new instances once the CTF is over — running ones can still be
-  // stopped (the DELETE path stays open).
   const gameStatus = await getGameWindowStatus();
   if (gameStatus.state === "ended") {
     return NextResponse.json({ error: "The CTF has ended" }, { status: 403 });
@@ -188,23 +165,15 @@ export async function POST(
     );
   }
 
-  // Every start re-issues the token and re-rolls the published port: the
-  // old URL is not enumerable. The team's flag (#6) is issued once, on
-  // the first start, and persists across restarts — it travels to the
-  // container only as env FLAG. The TTL (#7) is (re)computed on every
-  // start; changing the challenge's TTL later never affects a running
-  // instance.
   const token = randomBytes(16).toString("hex");
-  const flag =
-    existing?.flag ?? `flag{${actor.teamId}-${randomBytes(8).toString("hex")}}`;
-  // Per-team SSH credentials (#17): user derived from the player's alias,
-  // password re-rolled on every start — the container's entrypoint creates
-  // the non-root user from these envs, like it does with FLAG (#6).
   const sshUser = sanitizeSshUser(actor.alias);
   const sshPass = generateSshPassword();
   const gameConfig = await prisma.gameConfig.findFirst({
     orderBy: { createdAt: "desc" },
   });
+  const flag =
+    existing?.flag ??
+    `${gameConfig?.flagPrefix ?? "flag"}{${actor.teamId}-${randomBytes(8).toString("hex")}}`;
   const expiresAt = computeExpiresAt({
     ttlMinutes: config.ttlMinutes,
     gameEnd: gameConfig?.endTime ?? null,
@@ -263,9 +232,6 @@ export async function POST(
 
   const published = result.routes[0];
   if (!published) {
-    // Defensive: the Dockerfile is validated to expose exactly one port
-    // (#16), so an empty route list means a broken orchestrator, not a
-    // bad config. Kill the half-published container.
     await deleteInstance(result.containerId);
     const failed = await prisma.challengeInstance.update({
       where: { id: instance.id },
@@ -312,7 +278,6 @@ export async function DELETE(
   }
   if (instance.state === "STARTING" || instance.state === "RUNNING") {
     if (instance.containerId) {
-      // Deletes the container, its network and the gateway route.
       await deleteInstance(instance.containerId);
     }
     instance = await prisma.challengeInstance.update({

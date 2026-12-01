@@ -310,6 +310,7 @@ model GameConfig {
   isActive                Boolean   @default(true)
   registrationEnabled     Boolean   @default(true)
   leaderboardFreezeMinutes Int?      /// Minutes before endTime to freeze leaderboard for participants
+  flagPrefix        String?   /// prefijo de flag del evento (p. ej. "scesinoel"); null = "flag"
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
 }
