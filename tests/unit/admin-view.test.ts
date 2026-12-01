@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { filterUsers, logColor } from "@/lib/admin-view";
+import {
+  filterUsers,
+  isInstanceActive,
+  isInstancePaused,
+  logColor,
+} from "@/lib/admin-view";
 
 const users = [
   { alias: "ieq369", name: "Isai", isAdmin: true, team: null },
@@ -34,5 +39,26 @@ describe("logColor", () => {
   it("highlights known types and leaves the rest muted", () => {
     expect(logColor("FOREIGN_FLAG_SUBMIT")).toBe("var(--danger)");
     expect(logColor("OTHER")).toBe("var(--fg-muted)");
+  });
+});
+
+describe("fleet instances", () => {
+  const active = (state: string, containerState: string | null = null) =>
+    isInstanceActive({ state, containerState });
+
+  it("keeps running, paused and failed ones", () => {
+    for (const state of ["RUNNING", "STARTING", "SUSPENDED", "FAILED"])
+      expect(active(state)).toBe(true);
+  });
+
+  it("hides finished ones unless their container is still alive", () => {
+    for (const state of ["STOPPED", "EXPIRED", "NOT_STARTED"])
+      expect(active(state, "MISSING")).toBe(false);
+    expect(active("STOPPED", "RUNNING")).toBe(true);
+  });
+
+  it("recognizes the states of a pause", () => {
+    expect(isInstancePaused("RESUMING")).toBe(true);
+    expect(isInstancePaused("RUNNING")).toBe(false);
   });
 });

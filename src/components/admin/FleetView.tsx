@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
 import LoadingSpinner from "../ui/LoadingSpinner";
+import { isInstanceActive, isInstancePaused } from "@/lib/admin-view";
 
 /** Row shape of GET /api/admin/fleet (story #8). */
 interface FleetInstance {
@@ -35,6 +36,9 @@ export default function FleetView() {
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const [killBusyId, setKillBusyId] = useState<string | null>(null);
+
+  const [onlyActive, setOnlyActive] = useState(true);
+  const visible = onlyActive ? instances.filter(isInstanceActive) : instances;
 
   const loadFleet = useCallback(async () => {
     try {
@@ -102,10 +106,24 @@ export default function FleetView() {
         }}
       >
         <h2 style={{ fontSize: "16px", fontWeight: 600 }}>
-          Fleet ({instances.length})
+          Fleet (
+          {visible.length === instances.length
+            ? instances.length
+            : `${visible.length} de ${instances.length}`}
+          )
         </h2>
+        <select
+          className="form-input"
+          value={onlyActive ? "active" : "all"}
+          onChange={(e) => setOnlyActive(e.target.value === "active")}
+          aria-label="Filtrar instancias"
+          style={{ width: "150px", marginLeft: "auto", marginRight: "14px" }}
+        >
+          <option value="active">Activas</option>
+          <option value="all">Todas</option>
+        </select>
         <span style={{ fontSize: "12px", opacity: 0.6 }}>
-          auto-refresh every 5 s
+          se actualiza cada 5 s
         </span>
       </div>
 
@@ -123,14 +141,16 @@ export default function FleetView() {
           </tr>
         </thead>
         <tbody>
-          {instances.length === 0 && (
+          {visible.length === 0 && (
             <tr>
               <td colSpan={8} style={{ textAlign: "center", opacity: 0.6 }}>
-                No instances yet.
+                {instances.length === 0
+                  ? "Todavía no hay instancias."
+                  : "No hay instancias activas."}
               </td>
             </tr>
           )}
-          {instances.map((i) => (
+          {visible.map((i) => (
             <tr key={i.id}>
               <td>{i.challenge.title}</td>
               <td>{i.team.name}</td>
@@ -161,7 +181,11 @@ export default function FleetView() {
               </td>
               <td>{i.accessUrl ?? "—"}</td>
               <td>{new Date(i.createdAt).toLocaleString()}</td>
-              <td>{formatExpiry(i.expiresAt, now)}</td>
+              <td>
+                {isInstancePaused(i.state)
+                  ? "en pausa"
+                  : formatExpiry(i.expiresAt, now)}
+              </td>
               <td>{i.startCount}</td>
               <td>
                 <div className="row-actions center">

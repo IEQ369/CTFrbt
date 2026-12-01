@@ -30,3 +30,22 @@ const LOG_COLORS: Record<string, string> = {
 };
 
 export const logColor = (type: string) => LOG_COLORS[type] ?? "var(--fg-muted)";
+
+const FINISHED_STATES = ["STOPPED", "EXPIRED", "NOT_STARTED"];
+const PAUSED_STATES = ["SUSPENDING", "SUSPENDED", "RESUMING"];
+
+/** Its expiry is on hold: the remaining time is restored on resume. */
+export const isInstancePaused = (state: string) =>
+  PAUSED_STATES.includes(state);
+
+/**
+ * Instances worth watching. A finished one still counts while its container
+ * is alive: that is precisely a problem the admin should see.
+ */
+export const isInstanceActive = (instance: {
+  state: string;
+  containerState: string | null;
+}) =>
+  !FINISHED_STATES.includes(instance.state) ||
+  instance.containerState === "RUNNING" ||
+  instance.containerState === "PAUSED";
