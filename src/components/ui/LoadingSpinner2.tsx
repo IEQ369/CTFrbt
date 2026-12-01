@@ -75,7 +75,8 @@ export default function LoadingSpinner2() {
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        minHeight: "240px",
+        width: "100%",
+        height: "calc(var(--loader-size) * 1.2)",
         position: "relative",
         color: "var(--fg-dim)",
         fontSize: "14px",
@@ -114,8 +115,8 @@ export default function LoadingSpinner2() {
           src={logoFrame === 0 ? "/image1.png" : "/image.png"}
           alt="Loading"
           style={{
-            width: "206px",
-            height: "206px",
+            width: "calc(var(--loader-size) * 1.03)",
+            height: "calc(var(--loader-size) * 1.03)",
             objectFit: "contain",
             filter: "invert(1)",
           }}

@@ -1,0 +1,17 @@
+.stage {
+  /* Size of the images. Shrinks on low windows so no scroll appears. */
+  --loader-size: min(300px, 45vh);
+
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--loader-size) * 1.2);
+  overflow: hidden;
+}
+
+/* The particles are placed in percentages of this box: it grows with the
+   images (200px -> 300px) so they keep the same distance to them. */
+.box {
+  flex: 0 0 150%;
+}

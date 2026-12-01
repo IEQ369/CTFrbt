@@ -58,7 +58,13 @@ function getDefaultStart(): Date {
   return d;
 }
 
-export default function GameConfiguration() {
+export default function GameConfiguration({
+  onReady,
+  onPauseReady,
+}: {
+  onReady: () => void;
+  onPauseReady: () => void;
+}) {
   const { refresh } = useEventState();
   const [startDate, setStartDate] = useState("");
   const [startTime, setStartTime] = useState("");
@@ -124,6 +130,10 @@ export default function GameConfiguration() {
   useEffect(() => {
     loadConfig();
   }, [loadConfig]);
+
+  useEffect(() => {
+    if (!loading) onReady();
+  }, [loading, onReady]);
 
   const clearEnd = () => {
     setEndDate("");
@@ -480,7 +490,7 @@ export default function GameConfiguration() {
           </p>
         </div>
       </div>
-      <EventPauseControls />
+      <EventPauseControls onReady={onPauseReady} />
     </>
   );
 }

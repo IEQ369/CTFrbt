@@ -3,9 +3,8 @@
 import { serverMessage } from "@/lib/server-messages";
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
-import LoadingSpinner from "../ui/LoadingSpinner";
 
-export default function RulesView() {
+export default function RulesView({ onReady }: { onReady: () => void }) {
   const [rules, setRules] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -29,6 +28,10 @@ export default function RulesView() {
   useEffect(() => {
     loadRules();
   }, [loadRules]);
+
+  useEffect(() => {
+    if (!loading) onReady();
+  }, [loading, onReady]);
 
   const saveRules = async () => {
     setSaving(true);
@@ -55,9 +58,8 @@ export default function RulesView() {
     }
   };
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  // The tab shows the loading animation for all of its blocks.
+  if (loading) return null;
 
   return (
     <div>

@@ -68,7 +68,8 @@ export default function LoadingSpinner1() {
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        minHeight: "240px",
+        width: "100%",
+        height: "calc(var(--loader-size) * 1.2)",
         position: "relative",
         color: "var(--fg-dim)",
         fontSize: "14px",
@@ -108,8 +109,8 @@ export default function LoadingSpinner1() {
           src="/imagen-invertida.png"
           alt="Loading"
           style={{
-            width: "184px",
-            height: "184px",
+            width: "calc(var(--loader-size) * 0.92)",
+            height: "calc(var(--loader-size) * 0.92)",
             objectFit: "contain",
             filter: "invert(1) hue-rotate(180deg)",
           }}

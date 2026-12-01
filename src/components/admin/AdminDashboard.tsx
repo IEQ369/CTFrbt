@@ -8,8 +8,7 @@ import toast from "react-hot-toast";
 import styles from "./AdminDashboard.module.css";
 import UsersView from "./UsersView";
 import TeamsView from "./TeamsView";
-import GameConfiguration from "./GameConfiguration";
-import RulesView from "./RulesView";
+import ConfigurationTab from "./ConfigurationTab";
 import SubmissionsView from "./SubmissionsView";
 import LogsView from "./LogsView";
 import LoadingSpinner from "../ui/LoadingSpinner";
@@ -35,7 +34,8 @@ export default function AdminDashboard() {
   const [announcementTitle, setAnnouncementTitle] = useState("");
   const [announcementContent, setAnnouncementContent] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [announcementsLoading, setAnnouncementsLoading] = useState(false);
+  // While opening the tab: a refresh keeps the list on screen.
+  const [announcementsLoading, setAnnouncementsLoading] = useState(true);
 
   // Suggestions for the category input: the usual set plus anything already
   // in use, so custom categories are reusable without editing code.
@@ -67,10 +67,6 @@ export default function AdminDashboard() {
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    if (session?.user?.isAdmin) loadChallenges();
-  }, [session, loadChallenges]);
 
   const buildingIds = JSON.stringify(
     challenges
@@ -381,7 +377,6 @@ export default function AdminDashboard() {
   };
 
   const loadAnnouncements = useCallback(async () => {
-    setAnnouncementsLoading(true);
     try {
       const res = await fetch("/api/admin/announcements");
       if (!res.ok) {
@@ -418,9 +413,22 @@ export default function AdminDashboard() {
     }
   };
 
+  // Read when their tab is opened. Depends on the role and not on the session
+  // object, which is renewed on every window focus: reloading then would close
+  // an open challenge window.
+  const isAdmin = session?.user?.isAdmin === true;
   useEffect(() => {
-    if (session?.user?.isAdmin) loadAnnouncements();
-  }, [session, loadAnnouncements]);
+    if (!isAdmin) return;
+    if (activeTab === "challenges") void loadChallenges();
+    if (activeTab === "announcements") void loadAnnouncements();
+  }, [isAdmin, activeTab, loadChallenges, loadAnnouncements]);
+
+  const openTab = (tab: string) => {
+    if (tab === activeTab) return;
+    if (tab === "challenges") setLoading(true);
+    if (tab === "announcements") setAnnouncementsLoading(true);
+    setActiveTab(tab);
+  };
 
   const handleExportSettings = async () => {
     try {
@@ -555,7 +563,7 @@ export default function AdminDashboard() {
     }
   };
 
-  if (status === "loading" || loading) {
+  if (status === "loading") {
     return <LoadingSpinner />;
   }
 
@@ -571,15 +579,13 @@ export default function AdminDashboard() {
       />
 
       {/* Tab Navigation */}
-      <AdminTabs
-        activeTab={activeTab}
-        onTabChange={(tab) => setActiveTab(tab)}
-      />
+      <AdminTabs activeTab={activeTab} onTabChange={openTab} />
 
       {/* Tab Content */}
 
       {/* Challenges Tab */}
-      {activeTab === "challenges" && (
+      {activeTab === "challenges" && loading && <LoadingSpinner />}
+      {activeTab === "challenges" && !loading && (
         <ChallengesManagement
           challenges={challenges}
           categoryOptions={categoryOptions}
@@ -629,16 +635,7 @@ export default function AdminDashboard() {
       )}
 
       {/* Game Configuration Tab */}
-      {activeTab === "configuration" && (
-        <>
-          <GameConfiguration />
-
-          <div className={`card ${styles.rulesCard}`}>
-            <h2 className={styles.rulesTitle}>Reglas</h2>
-            <RulesView />
-          </div>
-        </>
-      )}
+      {activeTab === "configuration" && <ConfigurationTab />}
     </div>
   );
 }

@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useEventState } from "../event/EventState";
 
-export default function EventPauseControls() {
+export default function EventPauseControls({
+  onReady,
+}: {
+  /** The first status check finished, well or badly. */
+  onReady: () => void;
+}) {
   const { config, paused, refresh, ready, clockOffset } = useEventState();
   const [minutes, setMinutes] = useState("60");
   const [saving, setSaving] = useState(false);
@@ -29,13 +34,15 @@ export default function EventPauseControls() {
         if (active) setStatus(null);
       }
     };
-    void poll();
+    void poll().finally(() => {
+      if (active) onReady();
+    });
     const timer = window.setInterval(() => void poll(), 5000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [onReady]);
 
   const changePause = async (adjustment?: number) => {
     const duration = Number(minutes);
