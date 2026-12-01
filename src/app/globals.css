@@ -680,6 +680,33 @@ body::after {
 }
 
 /* ---- Main Content Panel ---- */
+.sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sidebar-logout:hover {
+  color: var(--fg);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tree-item:focus-visible,
+.sidebar-logout:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: -1px;
+}
+
 .main-panel {
   flex: 1;
   display: flex;

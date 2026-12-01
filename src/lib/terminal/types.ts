@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 
 export type OutputBlock = {
   id: string;
-  type: "command" | "output" | "error" | "system";
+  type: "command" | "output" | "view" | "error" | "system";
   content: ReactNode | string;
 };
 
@@ -19,7 +19,10 @@ export type TerminalState = {
 export type TerminalContextType = {
   state: TerminalState;
   dispatch: React.Dispatch<TerminalAction>;
+  /** Runs a command. Navigation uses this; it never answers a prompt. */
   executeCommand: (cmd: string) => Promise<void>;
+  /** Handles typed input: the answer to an open prompt, or a command. */
+  submitInput: (input: string) => Promise<void>;
   clearHistory: () => void;
   appendOutput: (
     content: ReactNode | string,

@@ -2,10 +2,17 @@ import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 
 export default async function Home() {
   const session = await getServerSession(authOptions);
   if (session?.user) redirect("/dashboard");
+
+  const config = await prisma.gameConfig.findFirst({
+    orderBy: { createdAt: "desc" },
+    select: { registrationEnabled: true },
+  });
+  const registrationOpen = config?.registrationEnabled !== false;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -17,7 +24,7 @@ export default async function Home() {
           letterSpacing: "1px",
         }}
       >
-        Welcome to CTFrbt
+        Bienvenido a CTFrbt
       </h1>
 
       <p
@@ -29,20 +36,25 @@ export default async function Home() {
           maxWidth: "600px",
         }}
       >
-        A retro terminal-themed Capture The Flag platform. Navigate challenges
-        using the file explorer on the left, submit flags, and climb the
-        scoreboard.
+        Plataforma Capture The Flag con estética de terminal. Inicia sesión para
+        resolver retos, enviar flags y subir en la clasificación.
       </p>
 
       <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-        <Link href="/auth/signup">
-          <button className="btn btn-primary">Register</button>
+        <Link href="/auth/signin" className="btn btn-primary">
+          Entrar
         </Link>
-        <Link href="/auth/signin">
-          <button className="btn">Log In</button>
-        </Link>
-        <Link href="/rules">
-          <button className="btn">Rules</button>
+        {registrationOpen ? (
+          <Link href="/auth/signup" className="btn">
+            Registrarse
+          </Link>
+        ) : (
+          <span style={{ color: "var(--fg-dim)", alignSelf: "center" }}>
+            Registro cerrado
+          </span>
+        )}
+        <Link href="/rules" className="btn">
+          Reglas
         </Link>
       </div>
 

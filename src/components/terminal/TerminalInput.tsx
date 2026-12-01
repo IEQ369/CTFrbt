@@ -5,10 +5,16 @@ import { useTerminal } from "@/lib/terminal/TerminalContext";
 import { useSession } from "next-auth/react";
 
 export default function TerminalInput() {
-  const { state, executeCommand } = useTerminal();
+  const { state, submitInput, appendOutput } = useTerminal();
   const { data: session } = useSession();
   const [input, setInput] = useState("");
   const [historyIndex, setHistoryIndex] = useState(-1);
+
+  // Text typed for one prompt must not carry over to the next, nor stay
+  // readable when a password prompt is cancelled.
+  useEffect(() => {
+    setInput("");
+  }, [state.inputMode, state.promptPrefix]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Auto-focus logic
@@ -21,13 +27,13 @@ export default function TerminalInput() {
       // Small delay to allow text selection if user is dragging
       setTimeout(() => {
         if (!window.getSelection()?.toString()) {
-          inputRef.current?.focus();
+          inputRef.current?.focus({ preventScroll: true });
         }
       }, 50);
     };
 
     document.addEventListener("click", handleGlobalClick);
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
 
     return () => document.removeEventListener("click", handleGlobalClick);
   }, []);
@@ -39,39 +45,20 @@ export default function TerminalInput() {
       const cmd = input;
       setInput("");
       setHistoryIndex(-1);
-      await executeCommand(cmd);
-      // Wait for React to update the DOM, then scroll
-      setTimeout(() => {
-        inputRef.current?.scrollIntoView({ behavior: "smooth" });
-      }, 100);
+      await submitInput(cmd);
     } else if (e.key === "Tab") {
       e.preventDefault();
-      if (state.isProcessing) return;
-
-      const { getAutocompleteCandidates } =
-        await import("@/lib/terminal/commands");
-      const candidates = await getAutocompleteCandidates(input, state.cwd);
-
-      if (candidates.length === 1) {
-        const parts = input.split(" ");
-        parts[parts.length - 1] = candidates[0];
-        // If it's just a category/directory without extension, we might not want to append space
-        // but for simplicity, we just append a space to keep typing flowing.
-        setInput(parts.join(" ") + " ");
-      } else if (candidates.length > 1) {
-        // Optional: you could print candidates to the terminal, but for now we just
-        // autocomplete up to the common prefix or do nothing.
-        // A simple common prefix logic:
-        const commonPrefix = candidates.reduce((a, b) => {
-          let i = 0;
-          while (a[i] === b[i] && i < a.length) i++;
-          return a.slice(0, i);
-        });
-        if (commonPrefix && commonPrefix !== input.split(" ").pop()) {
-          const parts = input.split(" ");
-          parts[parts.length - 1] = commonPrefix;
-          setInput(parts.join(" "));
-        }
+      if (state.isProcessing || state.inputMode !== "command") return;
+      try {
+        const { completeLine } = await import("@/lib/terminal/commands");
+        const result = await completeLine(input, state.cwd);
+        // Ignored if the line changed while the names were loading.
+        if (inputRef.current?.value !== input) return;
+        setInput(result.input);
+        if (result.options.length > 0)
+          appendOutput(result.options.join("   "), "system");
+      } catch {
+        /* No names to complete with: leave the line as it is. */
       }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
@@ -134,10 +121,10 @@ export default function TerminalInput() {
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
-        disabled={state.isProcessing}
+        // Not disabled: that would drop the focus after every command.
+        readOnly={state.isProcessing}
         autoComplete="off"
         spellCheck="false"
-        autoFocus
         style={{
           flex: 1,
           background: "transparent",
