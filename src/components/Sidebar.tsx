@@ -80,10 +80,8 @@ function TreeItem({
 
       if (pathname !== "/dashboard") {
         router.push("/dashboard");
-        setTimeout(() => executeCommand(node.command!), 100);
-      } else {
-        executeCommand(node.command);
       }
+      executeCommand(node.command);
     }
   };
 

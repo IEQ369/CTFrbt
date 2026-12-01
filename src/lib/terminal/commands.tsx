@@ -173,6 +173,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           </li>
         </ul>
       </div>,
+      "view",
     );
   },
 
@@ -243,7 +244,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       const parts = targetPath.split("/");
       if (parts.length === 3 && !targetPath.endsWith(".txt")) {
         const category = parts[2];
-        appendOutput(<CategoryView category={category} />);
+        appendOutput(<CategoryView category={category} />, "view");
         return;
       }
     }
@@ -329,6 +330,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           <div style={{ whiteSpace: "pre-wrap" }}>
             {data.rules || "No rules have been configured yet."}
           </div>,
+          "view",
         );
       } catch {
         appendOutput("Error reading rules.txt", "error");
@@ -372,6 +374,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
               }}
             />
           </div>,
+          "view",
         );
       } catch {
         appendOutput("Error reading challenge", "error");
@@ -439,15 +442,15 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
   },
 
   scoreboard: (args, { appendOutput }) => {
-    appendOutput(<ScoreboardView />);
+    appendOutput(<ScoreboardView />, "view");
   },
 
   rules: (args, { appendOutput }) => {
-    appendOutput(<RulesView />);
+    appendOutput(<RulesView />, "view");
   },
 
   team: (args, { appendOutput }) => {
-    appendOutput(<TeamView />);
+    appendOutput(<TeamView />, "view");
   },
 
   passwd: async (args, ctx) => {
@@ -607,6 +610,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
             </div>
           ))}
         </div>,
+        "view",
       );
     } catch {
       appendOutput("Error loading challenges", "error");

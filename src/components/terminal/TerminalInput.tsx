@@ -21,13 +21,13 @@ export default function TerminalInput() {
       // Small delay to allow text selection if user is dragging
       setTimeout(() => {
         if (!window.getSelection()?.toString()) {
-          inputRef.current?.focus();
+          inputRef.current?.focus({ preventScroll: true });
         }
       }, 50);
     };
 
     document.addEventListener("click", handleGlobalClick);
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
 
     return () => document.removeEventListener("click", handleGlobalClick);
   }, []);
@@ -40,10 +40,6 @@ export default function TerminalInput() {
       setInput("");
       setHistoryIndex(-1);
       await executeCommand(cmd);
-      // Wait for React to update the DOM, then scroll
-      setTimeout(() => {
-        inputRef.current?.scrollIntoView({ behavior: "smooth" });
-      }, 100);
     } else if (e.key === "Tab") {
       e.preventDefault();
       if (state.isProcessing) return;
@@ -137,7 +133,6 @@ export default function TerminalInput() {
         disabled={state.isProcessing}
         autoComplete="off"
         spellCheck="false"
-        autoFocus
         style={{
           flex: 1,
           background: "transparent",

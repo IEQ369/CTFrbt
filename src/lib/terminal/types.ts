@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 
 export type OutputBlock = {
   id: string;
-  type: "command" | "output" | "error" | "system";
+  type: "command" | "output" | "view" | "error" | "system";
   content: ReactNode | string;
 };
 
