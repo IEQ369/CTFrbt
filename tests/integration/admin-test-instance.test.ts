@@ -14,6 +14,7 @@ import {
   createChallenge,
   createUser,
   mockSession,
+  setGameConfig,
 } from "../helpers/factories";
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
