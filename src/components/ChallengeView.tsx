@@ -1,9 +1,14 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import toast from "react-hot-toast";
 import ExpiryCountdown from "@/components/ExpiryCountdown";
 import { hostPortFromUrl } from "@/lib/host-port";
+import {
+  isSolvedNow,
+  markSolved,
+  subscribeSolved,
+} from "@/lib/terminal/solved";
 import {
   FiDownload,
   FiLock,
@@ -343,6 +348,13 @@ export default function ChallengeView({
   const [hints, setHints] = useState<HintData[]>([]);
   const [hintsLoaded, setHintsLoaded] = useState(false);
   const [showHints, setShowHints] = useState(false);
+  const solvedNow = useSyncExternalStore(
+    subscribeSolved,
+    () => isSolvedNow(challenge.id),
+    () => false,
+  );
+  // One accepted flag does not complete a multi-flag challenge.
+  const solved = challenge.isSolved || (solvedNow && !challenge.multipleFlags);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -373,8 +385,9 @@ export default function ChallengeView({
           toast("Already submitted", { icon: "ℹ️" });
         } else {
           toast.success(`+${data.points} pts — ${data.message}`);
-          onSolved?.();
         }
+        onSolved?.();
+        markSolved(challenge.id);
       } else {
         toast.error(data.message || "Incorrect");
       }
@@ -474,9 +487,7 @@ export default function ChallengeView({
           marginBottom: "4px",
         }}
       >
-        {challenge.isSolved && (
-          <FiCheck size={18} style={{ color: "var(--success)" }} />
-        )}
+        {solved && <FiCheck size={18} style={{ color: "var(--success)" }} />}
         <h2 style={{ fontSize: "22px", fontWeight: 700 }}>{challenge.title}</h2>
       </div>
 
@@ -615,7 +626,7 @@ export default function ChallengeView({
       )}
 
       {/* Flag submission */}
-      {!challenge.isSolved && (
+      {!solved && (
         <form
           onSubmit={handleSubmit}
           style={{

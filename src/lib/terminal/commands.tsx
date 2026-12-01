@@ -8,6 +8,7 @@ import { TeamView } from "@/components/views/TeamView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
 import { fetchCached, invalidateCache, apiCache } from "./cache";
+import { markSolved } from "./solved";
 
 function resolvePath(cwd: string, target: string): string {
   if (!target) return cwd;
@@ -339,7 +340,39 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
     }
 
     if (targetPath === "~/announcements.txt") {
-      appendOutput("No new announcements.");
+      try {
+        const data = (await fetchCached("/api/announcements")) as {
+          announcements?: {
+            id: string;
+            title: string;
+            content: string;
+            createdAt: string;
+          }[];
+        };
+        const announcements = data.announcements ?? [];
+        if (announcements.length === 0) {
+          appendOutput("Todavía no hay anuncios.");
+          return;
+        }
+        appendOutput(
+          <div style={{ maxWidth: "700px" }}>
+            {announcements.map((a) => (
+              <div key={a.id} style={{ marginBottom: "18px" }}>
+                <div style={{ color: "var(--neon-cyan)" }}>{a.title}</div>
+                <div style={{ color: "var(--fg-dim)", fontSize: "12px" }}>
+                  {new Date(a.createdAt).toLocaleString()}
+                </div>
+                <div style={{ whiteSpace: "pre-wrap", marginTop: "4px" }}>
+                  {a.content}
+                </div>
+              </div>
+            ))}
+          </div>,
+          "view",
+        );
+      } catch {
+        appendOutput("No se pudieron leer los anuncios.", "error");
+      }
       return;
     }
 
@@ -499,9 +532,13 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
 
               ctx.appendOutput(
                 <div style={{ color: "var(--success)" }}>
-                  Password changed successfully. Please log in again.
+                  Contraseña cambiada. Vuelve a iniciar sesión.
                 </div>,
               );
+              // The server already closed every session of this account.
+              const { signOut } = await import("next-auth/react");
+              await new Promise((resolve) => setTimeout(resolve, 1500));
+              await signOut({ callbackUrl: "/auth/signin" });
             } catch (e: unknown) {
               const msg = e instanceof Error ? e.message : "Unknown error";
               ctx.appendOutput(`Error: ${msg}`, "error");
@@ -658,13 +695,20 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       if (data.correct) {
         ctx.appendOutput(
           <div style={{ color: "var(--success)" }}>
-            Flag submitted successfully!
-            <br />
-            You earned {data.points} points.
+            {data.alreadySubmitted ? (
+              "Esa flag ya estaba registrada."
+            ) : (
+              <>
+                ¡Flag correcta!
+                <br />
+                Ganaste {data.points} puntos.
+              </>
+            )}
           </div>,
         );
         invalidateCache("/api/challenges");
         invalidateCache("/api/leaderboard");
+        markSolved(challengeId);
       } else {
         ctx.appendOutput(
           <div style={{ color: "var(--neon-amber)" }}>

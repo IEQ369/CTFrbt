@@ -2,8 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { FiFolder, FiFolderMinus, FiFile, FiLock } from "react-icons/fi";
-import { useSession } from "next-auth/react";
+import {
+  FiFolder,
+  FiFolderMinus,
+  FiFile,
+  FiLock,
+  FiLogOut,
+} from "react-icons/fi";
+import { signOut, useSession } from "next-auth/react";
 import type { Session } from "next-auth";
 import { useTerminal } from "@/lib/terminal/TerminalContext";
 import { fetchCached } from "@/lib/terminal/cache";
@@ -59,7 +65,7 @@ function TreeItem({
     <FiFile size={14} />
   );
 
-  const handleClick = (e: React.MouseEvent) => {
+  const activate = (e: React.SyntheticEvent) => {
     if (hasChildren) {
       setIsOpen(!isOpen);
       return;
@@ -89,7 +95,12 @@ function TreeItem({
     <div
       className={`tree-item ${isActive ? "active" : ""} ${node.solved ? "solved" : ""} ${node.icon === "locked" ? "locked" : ""}`}
       style={{ paddingLeft: `${14 + depth * 16}px` }}
-      onClick={handleClick}
+      onClick={activate}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        activate(e);
+      }}
       role="button"
       tabIndex={0}
       aria-expanded={hasChildren ? isOpen : undefined}
@@ -191,6 +202,14 @@ export default function Sidebar({ session }: { session: Session | null }) {
             ))}
           </ul>
         </nav>
+        <button
+          type="button"
+          className="sidebar-logout"
+          onClick={() => void signOut({ callbackUrl: "/" })}
+        >
+          <FiLogOut size={14} />
+          Cerrar sesión
+        </button>
       </aside>
       {collapsed && (
         <button

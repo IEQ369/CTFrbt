@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { ChallengeData } from "@/components/ChallengeView";
 import ExpiryCountdown from "@/components/ExpiryCountdown";
 import { fetchCached } from "@/lib/terminal/cache";
+import { subscribeSolved } from "@/lib/terminal/solved";
 
 export function CategoryView({ category }: { category: string }) {
   const [challenges, setChallenges] = useState<ChallengeData[]>([]);
@@ -28,6 +29,7 @@ export function CategoryView({ category }: { category: string }) {
 
   useEffect(() => {
     loadChallenges();
+    return subscribeSolved(() => void loadChallenges());
   }, [loadChallenges]);
 
   if (loading) {
