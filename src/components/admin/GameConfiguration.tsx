@@ -250,18 +250,6 @@ export default function GameConfiguration() {
     padding: "6px 10px",
   };
 
-  const fieldBtnStyle: React.CSSProperties = {
-    background: "transparent",
-    border: "1px solid var(--border)",
-    color: "var(--fg-dim)",
-    fontFamily: "var(--font-mono)",
-    fontSize: "11px",
-    cursor: "pointer",
-    padding: "6px 8px",
-    whiteSpace: "nowrap",
-    height: "38px",
-  };
-
   const headerSpan: React.CSSProperties = {
     fontSize: "11px",
     color: "var(--fg-dim)",
@@ -318,7 +306,7 @@ export default function GameConfiguration() {
               maxWidth: "560px",
               display: "flex",
               flexDirection: "column",
-              gap: "14px",
+              gap: "20px",
             }}
           >
             <section
@@ -386,7 +374,8 @@ export default function GameConfiguration() {
                   type="button"
                   onClick={clearEnd}
                   disabled={saving}
-                  style={fieldBtnStyle}
+                  className="btn btn-sm"
+                  style={{ height: "38px" }}
                   aria-label="Clear end time"
                 >
                   clear end
@@ -457,9 +446,7 @@ export default function GameConfiguration() {
               disabled={saving}
               style={{
                 alignSelf: "flex-start",
-                width: "auto",
-                fontSize: "12px",
-                padding: "8px 16px",
+                fontSize: "13px",
               }}
             >
               {saving ? "Saving..." : "Save"}
@@ -469,17 +456,17 @@ export default function GameConfiguration() {
 
         <div
           style={{
-            marginTop: "12px",
-            padding: "8px",
+            marginTop: "20px",
+            padding: "12px",
             border: "1px solid var(--border)",
             background: "rgba(255, 255, 255, 0.02)",
           }}
         >
           <p
             style={{
-              fontSize: "11px",
-              color: "var(--fg-dim)",
-              lineHeight: 1.6,
+              fontSize: "12px",
+              color: "var(--fg-muted)",
+              lineHeight: 1.8,
             }}
           >
             • Antes del inicio: Los retos estan ocultos y los envios estan

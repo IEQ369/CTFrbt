@@ -119,7 +119,7 @@ export default function FleetView() {
             <th>Creada</th>
             <th>Expira en</th>
             <th>Reinicios</th>
-            <th></th>
+            <th style={{ width: "100px", textAlign: "center" }}>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -164,20 +164,25 @@ export default function FleetView() {
               <td>{formatExpiry(i.expiresAt, now)}</td>
               <td>{i.startCount}</td>
               <td>
-                {(i.state === "RUNNING" ||
-                  i.state === "STARTING" ||
-                  ["SUSPENDING", "SUSPENDED", "RESUMING"].includes(i.state) ||
-                  i.state === "NOT_STARTED" ||
-                  i.state === "FAILED") && (
-                  <button
-                    className="btn"
-                    style={{ color: "#e5484d", borderColor: "#e5484d" }}
-                    disabled={killBusyId === i.id}
-                    onClick={() => kill(i)}
-                  >
-                    {killBusyId === i.id ? "…" : "Matar"}
-                  </button>
-                )}
+                <div className="row-actions center">
+                  {[
+                    "RUNNING",
+                    "STARTING",
+                    "SUSPENDING",
+                    "SUSPENDED",
+                    "RESUMING",
+                    "NOT_STARTED",
+                    "FAILED",
+                  ].includes(i.state) && (
+                    <button
+                      className="btn btn-sm btn-danger"
+                      disabled={killBusyId === i.id}
+                      onClick={() => kill(i)}
+                    >
+                      {killBusyId === i.id ? "…" : "Matar"}
+                    </button>
+                  )}
+                </div>
               </td>
             </tr>
           ))}

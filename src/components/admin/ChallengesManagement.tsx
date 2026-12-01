@@ -998,7 +998,7 @@ export default function ChallengesManagement({
               Status{getSortIndicator("status")}
             </th>
             <th>Container</th>
-            <th style={{ textAlign: "right" }}>Actions</th>
+            <th style={{ textAlign: "right", width: "220px" }}>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -1069,34 +1069,21 @@ export default function ChallengesManagement({
                     </span>
                   )}
                 </td>
-                <td style={{ textAlign: "right" }}>
-                  <button
-                    onClick={() => onToggleChallenge(c.id, c.isActive)}
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: "var(--fg-muted)",
-                      cursor: "pointer",
-                      fontSize: "12px",
-                      fontFamily: "var(--font-mono)",
-                      marginRight: "8px",
-                    }}
-                  >
-                    {c.isActive ? "disable" : "enable"}
-                  </button>
-                  <button
-                    onClick={() => onDeleteChallenge(c.id, c.title)}
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: "var(--danger)",
-                      cursor: "pointer",
-                      fontSize: "12px",
-                      fontFamily: "var(--font-mono)",
-                    }}
-                  >
-                    delete
-                  </button>
+                <td>
+                  <div className="row-actions">
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => onToggleChallenge(c.id, c.isActive)}
+                    >
+                      {c.isActive ? "desactivar" : "activar"}
+                    </button>
+                    <button
+                      className="btn btn-sm btn-danger"
+                      onClick={() => onDeleteChallenge(c.id, c.title)}
+                    >
+                      eliminar
+                    </button>
+                  </div>
                 </td>
               </tr>
               {c.containerConfig && expandedId === c.id && (

@@ -111,7 +111,7 @@ export default function AnnouncementsView({
                     gap: "12px",
                   }}
                 >
-                  <div style={{ flex: 1 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
                     <h3
                       style={{
                         fontSize: "14px",
@@ -123,10 +123,12 @@ export default function AnnouncementsView({
                     </h3>
                     <p
                       style={{
-                        fontSize: "12px",
+                        fontSize: "13px",
                         color: "var(--fg-muted)",
-                        lineHeight: 1.5,
-                        marginBottom: "6px",
+                        lineHeight: 1.6,
+                        marginBottom: "8px",
+                        whiteSpace: "pre-wrap",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {announcement.content}
@@ -137,21 +139,12 @@ export default function AnnouncementsView({
                     </p>
                   </div>
                   <button
+                    className="btn btn-sm btn-danger"
                     onClick={() =>
                       onDelete(announcement.id, announcement.title)
                     }
-                    style={{
-                      background: "transparent",
-                      border: "1px solid var(--border)",
-                      color: "var(--danger)",
-                      cursor: "pointer",
-                      fontSize: "11px",
-                      fontFamily: "var(--font-mono)",
-                      padding: "4px 8px",
-                      borderRadius: "0",
-                    }}
                   >
-                    delete
+                    eliminar
                   </button>
                 </div>
               </div>
