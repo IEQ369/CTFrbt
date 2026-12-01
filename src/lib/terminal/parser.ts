@@ -1,4 +1,5 @@
 import type { CommandContext } from "./commands";
+import { tokenize } from "./paths";
 import type { InputMode } from "./types";
 
 // A simple mechanism to hold state during multi-step prompts (like login)
@@ -40,18 +41,17 @@ export const promptEcho = (
 
 export async function parseCommand(input: string, ctx: CommandContext) {
   // Parse standard commands
-  const parts = input.trim().match(/(?:[^\s"]+|"[^"]*")+/g) || [];
-  if (parts.length === 0) return;
-
-  const cmd = (parts[0] as string).toLowerCase();
-  const args = parts
-    .slice(1)
-    .map((arg) => (arg as string).replace(/^"|"$/g, "")); // Strip quotes
+  const [name, ...args] = tokenize(input);
+  if (name === undefined) return;
+  const cmd = name.toLowerCase();
 
   // Dynamic import to avoid circular dependencies if needed, or just import registry
   const { COMMAND_REGISTRY } = await import("./commands");
 
-  const handler = COMMAND_REGISTRY[cmd];
+  // Own entries only: "constructor" and the like are not commands.
+  const handler = Object.hasOwn(COMMAND_REGISTRY, cmd)
+    ? COMMAND_REGISTRY[cmd]
+    : undefined;
 
   if (!handler) {
     ctx.appendOutput(`command not found: ${cmd}`, "error");

@@ -7,6 +7,7 @@ import { ChallengeData } from "@/components/ChallengeView";
 import ExpiryCountdown from "@/components/ExpiryCountdown";
 import { fetchCached } from "@/lib/terminal/cache";
 import { subscribeSolved } from "@/lib/terminal/solved";
+import { quotePath } from "@/lib/terminal/paths";
 
 export function CategoryView({ category }: { category: string }) {
   const [challenges, setChallenges] = useState<ChallengeData[]>([]);
@@ -98,7 +99,7 @@ export function CategoryView({ category }: { category: string }) {
             onClick={() => {
               if (!challenge.isLocked) {
                 executeCommand(
-                  `cat ~/challenges/${category}/${challenge.id}.txt`,
+                  `cat ${quotePath(`~/challenges/${category}/${challenge.id}.txt`)}`,
                 );
               }
             }}

@@ -13,6 +13,8 @@ import { signOut, useSession } from "next-auth/react";
 import type { Session } from "next-auth";
 import { useTerminal } from "@/lib/terminal/TerminalContext";
 import { fetchCached } from "@/lib/terminal/cache";
+import { quotePath } from "@/lib/terminal/paths";
+import { useEventState } from "./event/EventState";
 
 interface TreeNode {
   label: string;
@@ -22,17 +24,6 @@ interface TreeNode {
   children?: TreeNode[];
   solved?: boolean;
 }
-
-// Shown while unauthenticated or before the real categories load; the API is
-// the source of truth once the user is signed in.
-const DEFAULT_CATEGORIES = [
-  "web",
-  "crypto",
-  "pwn",
-  "forensics",
-  "reverse",
-  "misc",
-];
 
 function TreeItem({
   node,
@@ -138,33 +129,47 @@ export default function Sidebar({ session }: { session: Session | null }) {
   const isAdmin = !!session?.user?.isAdmin;
 
   const { status } = useSession();
-  const [categories, setCategories] = useState<string[] | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
+
+  // Content appears when the event starts, so the listing is read again then.
+  const { config, clockOffset } = useEventState();
+  const started =
+    !config?.startTime ||
+    Date.parse(config.startTime) <= Date.now() + clockOffset;
 
   // Real categories come from the (client-cached) challenge listing, so a
   // custom category created by the admin shows up without touching this file.
   useEffect(() => {
     if (status !== "authenticated") return;
     let cancelled = false;
-    fetchCached("/api/challenges")
-      .then((data) => {
-        const cats = (data as { categories?: string[] }).categories;
-        if (!cancelled && cats && cats.length > 0) setCategories(cats);
-      })
-      .catch(() => {});
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const load = (force: boolean) => {
+      fetchCached("/api/challenges", force)
+        .then((data) => {
+          const cats = (data as { categories?: string[] }).categories;
+          if (!cancelled) setCategories(cats ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) retry = setTimeout(() => load(true), 5000);
+        });
+    };
+    load(started);
     return () => {
       cancelled = true;
+      clearTimeout(retry);
     };
-  }, [status]);
+  }, [status, started]);
 
   const fileTree = useMemo<TreeNode[]>(
     () => [
       {
         label: "challenges",
         icon: "folder",
-        children: (categories ?? DEFAULT_CATEGORIES).map((category) => ({
+        command: "ls ~/challenges",
+        children: categories.map((category) => ({
           label: category,
           icon: "folder" as const,
-          command: `ls ~/challenges/${category}`,
+          command: `ls ${quotePath(`~/challenges/${category}`)}`,
         })),
       },
       { label: "scoreboard", icon: "file", command: "scoreboard" },

@@ -7,27 +7,18 @@ import { RulesView } from "@/components/views/RulesView";
 import { TeamView } from "@/components/views/TeamView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
-import { fetchCached, invalidateCache, apiCache } from "./cache";
+import { fetchCached, invalidateCache } from "./cache";
+import {
+  complete,
+  EMPTY_TREE,
+  kindOf,
+  resolvePath,
+  teamFileName,
+  tokenize,
+  type PathKind,
+  type Tree,
+} from "./paths";
 import { markSolved } from "./solved";
-
-function resolvePath(cwd: string, target: string): string {
-  if (!target) return cwd;
-  if (target === "~" || target === "/") return "~";
-
-  const basePath = target.startsWith("~/") ? "~" : cwd;
-  const parts = basePath.split("/").filter(Boolean);
-  const targetParts = target.replace(/^~\/?/, "").split("/").filter(Boolean);
-
-  for (const part of targetParts) {
-    if (part === ".") continue;
-    if (part === "..") {
-      if (parts.length > 1) parts.pop();
-    } else {
-      parts.push(part);
-    }
-  }
-  return parts.join("/") || "~";
-}
 
 export type CommandContext = {
   state: TerminalState;
@@ -45,55 +36,84 @@ export type CommandHandler = (
   ctx: CommandContext,
 ) => Promise<void> | void;
 
-export async function getAutocompleteCandidates(
-  input: string,
-  cwd: string,
-): Promise<string[]> {
-  const parts = input.split(" ");
-  const lastPart = parts[parts.length - 1] || "";
+interface ChallengeListing {
+  categories: string[];
+  challengesByCategory: Record<string, ChallengeData[]>;
+  hasTeam?: boolean;
+}
 
-  if (parts.length === 1) {
-    // Autocomplete command
-    return Object.keys(COMMAND_REGISTRY).filter((cmd) =>
-      cmd.startsWith(lastPart),
+interface TeamListing {
+  teams: {
+    id: string;
+    name: string;
+    score: number;
+    icon?: string;
+    color?: string;
+  }[];
+}
+
+const loadChallenges = async () =>
+  (await fetchCached("/api/challenges")) as ChallengeListing;
+
+const loadTeams = async () =>
+  ((await fetchCached("/api/leaderboard")) as TeamListing).teams ?? [];
+
+/** Only fetches the branch the path is in. */
+async function loadTree(path: string): Promise<Tree> {
+  const tree = { ...EMPTY_TREE };
+  if (path.startsWith("~/challenges")) {
+    const { categories, challengesByCategory } = await loadChallenges();
+    tree.categories = categories;
+    tree.challenges = Object.fromEntries(
+      categories.map((name) => [
+        name,
+        (challengesByCategory[name] ?? []).map((c) => c.id),
+      ]),
     );
+  } else if (path.startsWith("~/teams")) {
+    tree.teams = (await loadTeams()).map((team) => team.name);
   }
+  return tree;
+}
 
-  const cmd = parts[0];
-  if (!["cd", "cat", "ls", "submit", "hint"].includes(cmd)) {
-    return [];
+export async function completeLine(line: string, cwd: string) {
+  const [command = "", argument = ""] = tokenize(line);
+  const path = ["submit", "hint"].includes(command)
+    ? "~/challenges"
+    : resolvePath(cwd, argument);
+  const tree = /^\s*\S+\s/.test(line) ? await loadTree(path) : EMPTY_TREE;
+  return complete(line, cwd, tree, Object.keys(COMMAND_REGISTRY));
+}
+
+/** Resolves the path given to cd, ls or cat, reporting what is wrong. */
+async function locate(
+  command: string,
+  args: string[],
+  { state, appendOutput }: CommandContext,
+): Promise<{ path: string; kind: PathKind } | null> {
+  const fail = (message: string) => {
+    appendOutput(`${command}: ${message}`, "error");
+    return null;
+  };
+  if (args.length > 1) return fail("demasiados argumentos");
+  const target = args[0] ?? (command === "cd" ? "~" : "");
+  if (target.startsWith("-")) return fail(`opción no admitida: ${target}`);
+  const path = resolvePath(state.cwd, target);
+  let tree: Tree;
+  try {
+    tree = await loadTree(path);
+  } catch {
+    return fail("no se pudo consultar el servidor. Prueba de nuevo.");
   }
-
-  let options: string[] = [];
-
-  if (cwd === "~") {
-    options = ["challenges", "teams", "rules.txt", "announcements.txt"];
-  } else if (cwd === "~/challenges") {
-    const data = apiCache["/api/challenges"] as
-      { categories?: string[] } | undefined;
-    if (data?.categories) {
-      options = data.categories;
-    }
-  } else if (cwd.startsWith("~/challenges/")) {
-    const category = cwd.split("/")[2];
-    const data = apiCache["/api/challenges"] as
-      { challengesByCategory?: Record<string, { id: string }[]> } | undefined;
-    if (data?.challengesByCategory?.[category]) {
-      if (cmd === "submit" || cmd === "hint") {
-        options = data.challengesByCategory[category].map((c) => c.id);
-      } else {
-        options = data.challengesByCategory[category].map((c) => c.id + ".txt");
-      }
-    }
-  } else if (cwd === "~/teams") {
-    const data = apiCache["/api/leaderboard"] as
-      { teams?: { name: string }[] } | undefined;
-    if (data?.teams) {
-      options = data.teams.map((t) => t.name.replace(/\s+/g, "_") + ".txt");
-    }
-  }
-
-  return options.filter((opt) => opt.startsWith(lastPart));
+  const kind = kindOf(path, tree);
+  if (!kind)
+    return fail(`no existe el archivo o directorio: ${target || path}`);
+  // A trailing slash asks for a directory.
+  if (kind === "file" && (command === "cd" || target.endsWith("/")))
+    return fail(`no es un directorio: ${target}`);
+  if (kind === "dir" && command === "cat")
+    return fail(`es un directorio: ${target}`);
+  return { path, kind };
 }
 
 export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
@@ -200,8 +220,16 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
     appendOutput(state.cwd);
   },
 
-  ls: async (args, { state, appendOutput }) => {
-    const targetPath = resolvePath(state.cwd, args[0] || "");
+  ls: async (args, ctx) => {
+    const { appendOutput } = ctx;
+    const found = await locate("ls", args, ctx);
+    if (!found) return;
+    const targetPath = found.path;
+
+    if (found.kind === "file") {
+      appendOutput(targetPath.split("/").pop() ?? "");
+      return;
+    }
 
     if (targetPath === "~") {
       appendOutput(
@@ -223,11 +251,13 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
 
     if (targetPath === "~/challenges") {
       try {
-        const data = (await fetchCached("/api/challenges")) as {
-          categories: string[];
-        };
+        const data = await loadChallenges();
+        if (data.categories.length === 0) {
+          appendOutput("Todavía no hay retos.");
+          return;
+        }
         appendOutput(
-          <div style={{ display: "flex", gap: "15px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "15px" }}>
             {data.categories.map((c) => (
               <span key={c} style={{ color: "var(--neon-blue)" }}>
                 {c}/
@@ -242,21 +272,15 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
     }
 
     if (targetPath.startsWith("~/challenges/")) {
-      const parts = targetPath.split("/");
-      if (parts.length === 3 && !targetPath.endsWith(".txt")) {
-        const category = parts[2];
-        appendOutput(<CategoryView category={category} />, "view");
-        return;
-      }
+      const category = targetPath.slice("~/challenges/".length);
+      appendOutput(<CategoryView category={category} />, "view");
+      return;
     }
 
     if (targetPath === "~/teams") {
       try {
-        const data = (await fetchCached("/api/leaderboard")) as {
-          teams: { id: string; name: string; score: number }[];
-        };
-        const teams = data.teams;
-        if (!teams || teams.length === 0) {
+        const teams = await loadTeams();
+        if (teams.length === 0) {
           appendOutput("No files found.");
           return;
         }
@@ -270,7 +294,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
             }}
           >
             {teams.map((t) => (
-              <span key={t.id}>{t.name.replace(/\s+/g, "_")}.txt</span>
+              <span key={t.id}>{teamFileName(t.name)}</span>
             ))}
           </div>,
         );
@@ -279,50 +303,22 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       }
       return;
     }
-
-    appendOutput(
-      `ls: ${args[0] || targetPath}: No such file or directory`,
-      "error",
-    );
   },
 
-  cd: (args, { state, dispatch, appendOutput }) => {
-    const target = args[0] || "~";
-    const newPath = resolvePath(state.cwd, target);
-
-    if (
-      newPath === "~" ||
-      newPath === "~/challenges" ||
-      newPath === "~/teams" ||
-      newPath.startsWith("~/challenges/")
-    ) {
-      dispatch({ type: "SET_CWD", payload: newPath });
-      return;
-    }
-
-    appendOutput(`cd: no such file or directory: ${target}`, "error");
+  cd: async (args, ctx) => {
+    const found = await locate("cd", args, ctx);
+    if (found) ctx.dispatch({ type: "SET_CWD", payload: found.path });
   },
 
-  cat: async (args, { state, appendOutput }) => {
-    const target = args[0];
-    if (!target) {
-      appendOutput("cat: missing file operand", "error");
+  cat: async (args, ctx) => {
+    const { appendOutput } = ctx;
+    if (!args[0]) {
+      appendOutput("cat: falta el archivo", "error");
       return;
     }
-
-    const targetPath = resolvePath(state.cwd, target);
-
-    if (
-      targetPath === "~" ||
-      targetPath === "~/challenges" ||
-      targetPath === "~/teams" ||
-      (targetPath.startsWith("~/challenges/") &&
-        !targetPath.endsWith(".txt") &&
-        targetPath.split("/").length === 3)
-    ) {
-      appendOutput(`cat: ${target}: Is a directory`, "error");
-      return;
-    }
+    const found = await locate("cat", args, ctx);
+    if (!found) return;
+    const targetPath = found.path;
 
     if (targetPath === "~/rules.txt") {
       try {
@@ -376,22 +372,15 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       return;
     }
 
-    if (targetPath.startsWith("~/challenges/") && targetPath.endsWith(".txt")) {
-      const parts = targetPath.split("/");
-      const filename = parts[parts.length - 1];
-      const challengeId = filename.replace(".txt", "");
+    if (targetPath.startsWith("~/challenges/")) {
+      const fileName = targetPath.slice(targetPath.lastIndexOf("/") + 1);
+      const challengeId = fileName.replace(/\.txt$/, "");
       try {
-        const data = (await fetchCached("/api/challenges")) as {
-          challengesByCategory: Record<string, ChallengeData[]>;
-          hasTeam?: boolean;
-        };
-        const allChallenges = Object.values(data.challengesByCategory).flat();
-        const challenge = allChallenges.find((c) => c.id === challengeId);
-
-        if (!challenge) {
-          appendOutput(`cat: ${target}: No such file or directory`, "error");
-          return;
-        }
+        const data = await loadChallenges();
+        const challenge = Object.values(data.challengesByCategory)
+          .flat()
+          .find((c) => c.id === challengeId);
+        if (!challenge) return;
 
         appendOutput(
           <div style={{ margin: "16px 0" }}>
@@ -415,27 +404,12 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       return;
     }
 
-    if (targetPath.startsWith("~/teams/") && targetPath.endsWith(".txt")) {
-      const filename = targetPath.split("/").pop() || "";
-      const teamName = filename.replace(".txt", "");
+    if (targetPath.startsWith("~/teams/")) {
       try {
-        const data = (await fetchCached("/api/leaderboard")) as {
-          teams: {
-            id: string;
-            name: string;
-            score: number;
-            icon?: string;
-            color?: string;
-          }[];
-        };
-        const teams = data.teams;
-        const team = teams.find(
-          (t) => t.name.replace(/\s+/g, "_") === teamName,
+        const team = (await loadTeams()).find(
+          (t) => `~/teams/${teamFileName(t.name)}` === targetPath,
         );
-        if (!team) {
-          appendOutput(`cat: ${target}: No such file or directory`, "error");
-          return;
-        }
+        if (!team) return;
         appendOutput(
           <div
             style={{
@@ -462,8 +436,6 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       }
       return;
     }
-
-    appendOutput(`cat: ${target}: No such file or directory`, "error");
   },
 
   logout: async (args, { appendOutput }) => {
@@ -660,27 +632,11 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       return;
     }
 
-    const flag = args[args.length - 1]; // Flag is last arg
-    // Optional challenge id if not in challenge dir
-    const challengeId = args.length > 1 ? args[0] : null;
-
-    if (!flag) {
-      ctx.appendOutput("Usage: submit [challenge_id] <flag>", "error");
+    if (args.length !== 2) {
+      ctx.appendOutput("Uso: submit <id_del_reto> <flag>", "error");
       return;
     }
-
-    if (!challengeId) {
-      if (ctx.state.cwd.startsWith("~/challenges/")) {
-        // Find if they typed "submit web-01 flag{...}"
-        // But if they just typed "submit flag{...}", we don't know the exact challenge
-        // So we assume they must pass challenge ID
-        ctx.appendOutput("Usage: submit <challenge_id> <flag>", "error");
-        return;
-      } else {
-        ctx.appendOutput("Usage: submit <challenge_id> <flag>", "error");
-        return;
-      }
-    }
+    const [challengeId, flag] = args;
 
     ctx.dispatch({ type: "SET_PROCESSING", payload: true });
     try {

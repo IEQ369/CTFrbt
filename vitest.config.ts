@@ -5,6 +5,8 @@ import path from "path";
 loadEnv({ path: ".env.test", quiet: true });
 
 export default defineConfig({
+  // tsconfig keeps JSX for Next; tests that import a .tsx need it compiled.
+  oxc: { jsx: { runtime: "automatic" } },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
