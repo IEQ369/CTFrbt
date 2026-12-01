@@ -44,13 +44,13 @@ export default function FleetView() {
     try {
       const res = await fetch("/api/admin/fleet", { cache: "no-store" });
       if (!res.ok) {
-        toast.error("Failed to load fleet");
+        toast.error("No se pudo cargar Fleet");
         return;
       }
       const data = (await res.json()) as { instances: FleetInstance[] };
       setInstances(data.instances ?? []);
     } catch {
-      toast.error("Failed to load fleet");
+      toast.error("No se pudo cargar Fleet");
     } finally {
       setLoading(false);
     }
@@ -77,13 +77,13 @@ export default function FleetView() {
           method: "POST",
         });
         if (!res.ok) {
-          toast.error("Failed to kill instance");
+          toast.error("No se pudo detener la instancia");
           return;
         }
-        toast.success("Instance stopped");
+        toast.success("Instancia detenida");
         await loadFleet();
       } catch {
-        toast.error("Failed to kill instance");
+        toast.error("No se pudo detener la instancia");
       } finally {
         setKillBusyId(null);
       }

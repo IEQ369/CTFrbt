@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useEffect, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
@@ -73,16 +74,16 @@ export function TeamView() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error);
+        toast.error(serverMessage(data.error));
         return;
       }
       toast.success(
-        `Team "${data.team.name}" created! Code: ${data.team.code}`,
+        `Equipo "${data.team.name}" creado. Código: ${data.team.code}`,
       );
       invalidateCache("/api/teams");
       loadTeam();
     } catch {
-      toast.error("Failed to create team");
+      toast.error("No se pudo crear el equipo");
     } finally {
       setCreating(false);
     }
@@ -99,14 +100,14 @@ export function TeamView() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error);
+        toast.error(serverMessage(data.error));
         return;
       }
-      toast.success(`Joined "${data.team.name}"`);
+      toast.success(`Te uniste a "${data.team.name}"`);
       invalidateCache("/api/teams");
       loadTeam();
     } catch {
-      toast.error("Failed to join team");
+      toast.error("No se pudo entrar al equipo");
     } finally {
       setCreating(false);
     }
@@ -115,7 +116,7 @@ export function TeamView() {
   const saveCustomization = async () => {
     if (!team) return;
     if (!COLOR_REGEX.test(draftColor)) {
-      toast.error("Color must be a hex code like #ff00aa");
+      toast.error("El color debe ser un código como #ff00aa");
       return;
     }
 
@@ -128,16 +129,18 @@ export function TeamView() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to update team");
+        toast.error(
+          serverMessage(data.error, "No se pudo actualizar el equipo"),
+        );
         return;
       }
-      toast.success("Team customized");
+      toast.success("Equipo personalizado");
       setTeam((current) => (current ? { ...current, ...data.team } : current));
       invalidateCache("/api/teams");
       invalidateCache("/api/leaderboard");
       setCustomizing(false);
     } catch {
-      toast.error("Failed to update team");
+      toast.error("No se pudo actualizar el equipo");
     } finally {
       setSaving(false);
     }
@@ -148,7 +151,9 @@ export function TeamView() {
   if (!session) {
     return (
       <div style={{ paddingTop: "32px" }}>
-        <p style={{ color: "var(--fg-dim)" }}>Sign in to view your profile.</p>
+        <p style={{ color: "var(--fg-dim)" }}>
+          Inicia sesión para ver tu perfil.
+        </p>
       </div>
     );
   }
@@ -165,7 +170,7 @@ export function TeamView() {
           fontSize: "14px",
         }}
       >
-        Loading profile...
+        Cargando perfil...
       </div>
     );
   }
@@ -369,7 +374,7 @@ export function TeamView() {
               marginBottom: "16px",
             }}
           >
-            You are not in a team
+            No estás en un equipo
           </div>
 
           <div className="card" style={{ marginBottom: "12px" }}>

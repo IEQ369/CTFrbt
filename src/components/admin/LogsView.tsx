@@ -43,13 +43,13 @@ export default function LogsView() {
     try {
       const res = await fetch("/api/admin/logs");
       if (!res.ok) {
-        toast.error("Failed to load logs");
+        toast.error("No se pudieron cargar los registros");
         return;
       }
       const data = await res.json();
       setLogs(data.logs || []);
     } catch {
-      toast.error("Failed to load logs");
+      toast.error("No se pudieron cargar los registros");
     } finally {
       setLoading(false);
     }

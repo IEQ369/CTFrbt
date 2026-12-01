@@ -1,4 +1,5 @@
 "use client";
+import { serverMessage } from "@/lib/server-messages";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useEventState } from "../event/EventState";
@@ -42,7 +43,7 @@ export default function EventPauseControls() {
       !paused &&
       (!Number.isInteger(duration) || duration < 1 || duration > 1440)
     ) {
-      toast.error("Choose a duration between 1 and 1440 minutes");
+      toast.error("Elige una duración entre 1 y 1440 minutos");
       return;
     }
     setSaving(true);
@@ -60,19 +61,21 @@ export default function EventPauseControls() {
       });
       const data = await response.json();
       if (!response.ok) {
-        toast.error(data.error || "Could not update pause");
+        toast.error(
+          serverMessage(data.error, "No se pudo actualizar la pausa"),
+        );
         return;
       }
       await refresh();
       toast.success(
         adjustment !== undefined
-          ? "Pause updated"
+          ? "Pausa actualizada"
           : paused
-            ? "Event resumed"
-            : "Event paused",
+            ? "Evento reanudado"
+            : "Evento en pausa",
       );
     } catch {
-      toast.error("Could not update pause");
+      toast.error("No se pudo actualizar la pausa");
     } finally {
       setSaving(false);
     }
@@ -85,7 +88,7 @@ export default function EventPauseControls() {
       style={{ marginTop: 16 }}
     >
       <h2 id="event-pause-title" style={{ fontSize: 14, marginBottom: 12 }}>
-        Event pause
+        Pausa del evento
       </h2>
       <p
         style={{
@@ -95,8 +98,8 @@ export default function EventPauseControls() {
         }}
       >
         {paused && config?.pausedUntil
-          ? `PAUSED — resumes at ${new Date(config.pausedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })} (local time)`
-          : "Hide event content and block participant actions during a break."}
+          ? `EN PAUSA — se reanuda a las ${new Date(config.pausedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })} (hora local)`
+          : "Oculta el contenido del evento y bloquea las acciones de los participantes durante un descanso."}
       </p>
       {!paused && (
         <label style={{ display: "block", fontSize: 12, marginBottom: 12 }}>
@@ -106,26 +109,27 @@ export default function EventPauseControls() {
             disabled={saving}
             onChange={(event) => setSuspendInstances(event.target.checked)}
           />{" "}
-          Also suspend participant instances (preserve remaining TTL)
+          Suspender también las instancias de los participantes (conserva su
+          tiempo restante)
         </label>
       )}
       <p
         style={{ fontSize: 11, color: "var(--fg-muted)", marginBottom: 12 }}
         role="status"
       >
-        Instance controller:{" "}
+        Controlador de instancias:{" "}
         {status
           ? status.controllerOnline
-            ? "online"
-            : "offline — suspension/resume may be pending"
-          : "status unavailable"}
+            ? "conectado"
+            : "desconectado: puede haber suspensiones o reanudaciones pendientes"
+          : "estado no disponible"}
         .
         {status &&
-          ` Suspended: ${status.states.SUSPENDED ?? 0}, suspending: ${status.states.SUSPENDING ?? 0}, resuming: ${status.states.RESUMING ?? 0}, errors: ${status.errors}.`}
+          ` Suspendidas: ${status.states.SUSPENDED ?? 0}, suspendiendo: ${status.states.SUSPENDING ?? 0}, reanudando: ${status.states.RESUMING ?? 0}, errores: ${status.errors}.`}
         {paused &&
           config?.suspendInstances &&
           status &&
-          ` Still running/starting: ${(status.states.RUNNING ?? 0) + (status.states.STARTING ?? 0)}.`}
+          ` Todavía encendidas o iniciando: ${(status.states.RUNNING ?? 0) + (status.states.STARTING ?? 0)}.`}
       </p>
       <div
         style={{
@@ -137,7 +141,7 @@ export default function EventPauseControls() {
       >
         {!paused && (
           <label style={{ fontSize: 12 }}>
-            Duration (minutes)
+            Duración (minutos)
             <input
               className="form-input"
               type="number"
@@ -164,7 +168,7 @@ export default function EventPauseControls() {
               }
               onClick={() => void changePause(-5)}
             >
-              −5 minutes
+              −5 minutos
             </button>
             <button
               type="button"
@@ -177,7 +181,7 @@ export default function EventPauseControls() {
               }
               onClick={() => void changePause(5)}
             >
-              +5 minutes
+              +5 minutos
             </button>
           </>
         )}
@@ -187,7 +191,7 @@ export default function EventPauseControls() {
           disabled={saving || !ready || !config}
           onClick={() => void changePause()}
         >
-          {saving ? "Saving…" : paused ? "Resume event" : "Pause event"}
+          {saving ? "Guardando…" : paused ? "Reanudar evento" : "Pausar evento"}
         </button>
       </div>
       <p
@@ -198,12 +202,12 @@ export default function EventPauseControls() {
           lineHeight: 1.6,
         }}
       >
-        Resumes automatically. The competition end time stays unchanged; the
-        break cannot extend past it. Administrators keep access. Downloaded
-        files and external services cannot be suspended. The optional controller
-        freezes participant containers in batches; admin test instances stay
-        available. Check the counts above before considering suspension
-        complete.
+        Se reanuda automáticamente. La hora de fin no cambia y la pausa no puede
+        pasar de ella. Los administradores conservan el acceso. Los archivos
+        descargados y los servicios externos no se pueden suspender. El
+        controlador opcional congela los contenedores de los participantes por
+        lotes; las instancias de prueba siguen disponibles. Revisa los números
+        de arriba antes de dar la suspensión por completa.
       </p>
     </section>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
@@ -61,7 +62,7 @@ export default function AdminDashboard() {
       const data = await res.json();
       setChallenges(data.challenges || []);
     } catch {
-      toast.error("Failed to load challenges");
+      toast.error("No se pudieron cargar los retos");
     } finally {
       setLoading(false);
     }
@@ -113,7 +114,7 @@ export default function AdminDashboard() {
       } catch {
         if (!cancelled && !reportedError)
           toast.error(
-            "Could not refresh build status; retrying. Check the orchestrator.",
+            "No se pudo actualizar el estado de la construcción; reintentando. Revisa el orquestador.",
           );
         reportedError = true;
       } finally {
@@ -137,31 +138,31 @@ export default function AdminDashboard() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to update challenge");
+        toast.error(serverMessage(data.error, "No se pudo actualizar el reto"));
         return;
       }
       loadChallenges();
-      toast.success(`Challenge ${!isActive ? "enabled" : "disabled"}`);
+      toast.success(`Reto ${!isActive ? "activado" : "desactivado"}`);
     } catch {
-      toast.error("Failed to update challenge");
+      toast.error("No se pudo actualizar el reto");
     }
   };
 
   const deleteChallenge = async (id: string, title: string) => {
-    if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
+    if (!confirm(`¿Eliminar "${title}"? No se puede deshacer.`)) return;
     try {
       const res = await fetch(`/api/admin/challenges/${id}`, {
         method: "DELETE",
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to delete challenge");
+        toast.error(serverMessage(data.error, "No se pudo eliminar el reto"));
         return;
       }
       loadChallenges();
-      toast.success("Challenge deleted");
+      toast.success("Reto eliminado");
     } catch {
-      toast.error("Failed to delete challenge");
+      toast.error("No se pudo eliminar el reto");
     }
   };
 
@@ -182,7 +183,7 @@ export default function AdminDashboard() {
         });
         if (!res.ok) {
           const data = await res.json().catch(() => null);
-          const error = `${file.name}: ${data?.error || "no se pudo subir"}`;
+          const error = `${file.name}: ${serverMessage(data?.error, "no se pudo subir")}`;
           toast.error(error);
           return error;
         }
@@ -210,13 +211,15 @@ export default function AdminDashboard() {
       );
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to delete file");
+        toast.error(
+          serverMessage(data.error, "No se pudo eliminar el archivo"),
+        );
         return;
       }
       loadChallenges();
-      toast.success("File deleted");
+      toast.success("Archivo eliminado");
     } catch {
-      toast.error("Failed to delete file");
+      toast.error("No se pudo eliminar el archivo");
     }
   };
 
@@ -229,17 +232,22 @@ export default function AdminDashboard() {
       );
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to start test instance");
+        toast.error(
+          serverMessage(
+            data.error,
+            "No se pudo iniciar la instancia de prueba",
+          ),
+        );
         return;
       }
       loadChallenges();
       toast.success(
         data.config.testAccessUrl
-          ? `Test instance running at ${data.config.testAccessUrl}`
-          : "Test instance started",
+          ? `Instancia de prueba en ${data.config.testAccessUrl}`
+          : "Instancia de prueba iniciada",
       );
     } catch {
-      toast.error("Failed to start test instance");
+      toast.error("No se pudo iniciar la instancia de prueba");
     } finally {
       setTestBusyId(null);
     }
@@ -254,13 +262,18 @@ export default function AdminDashboard() {
       );
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to stop test instance");
+        toast.error(
+          serverMessage(
+            data.error,
+            "No se pudo detener la instancia de prueba",
+          ),
+        );
         return;
       }
       loadChallenges();
-      toast.success("Test instance stopped");
+      toast.success("Instancia de prueba detenida");
     } catch {
-      toast.error("Failed to stop test instance");
+      toast.error("No se pudo detener la instancia de prueba");
     } finally {
       setTestBusyId(null);
     }
@@ -281,8 +294,10 @@ export default function AdminDashboard() {
       );
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to save TTL");
-        return data.error || "Failed to save TTL";
+        toast.error(
+          serverMessage(data.error, "No se pudo guardar la duración"),
+        );
+        return serverMessage(data.error, "No se pudo guardar la duración");
       }
       setChallenges((items) =>
         items.map((item) =>
@@ -291,11 +306,11 @@ export default function AdminDashboard() {
             : item,
         ),
       );
-      toast.success("TTL saved");
+      toast.success("Duración guardada");
       return null;
     } catch {
-      toast.error("Failed to save TTL");
-      return "Could not save TTL. Please retry.";
+      toast.error("No se pudo guardar la duración");
+      return "No se pudo guardar la duración. Prueba de nuevo.";
     } finally {
       setTtlBusyId(null);
     }
@@ -322,20 +337,20 @@ export default function AdminDashboard() {
           ),
         );
       if (!res.ok) {
-        toast.error(data.error || "Failed to save Dockerfile");
-        return (
-          data.error ||
-          data.config?.pendingLog ||
-          data.config?.buildLog ||
-          "Failed to save Dockerfile"
+        toast.error(
+          serverMessage(data.error, "No se pudo guardar el Dockerfile"),
+        );
+        return serverMessage(
+          data.error || data.config?.pendingLog || data.config?.buildLog,
+          "No se pudo guardar el Dockerfile",
         );
       }
 
-      toast.success("Dockerfile saved — rebuilding image");
+      toast.success("Dockerfile guardado, reconstruyendo la imagen");
       return null;
     } catch {
-      toast.error("Failed to save Dockerfile");
-      return "Could not save Dockerfile. Check the connection and retry.";
+      toast.error("No se pudo guardar el Dockerfile");
+      return "No se pudo guardar el Dockerfile. Revisa la conexión y prueba de nuevo.";
     } finally {
       setRebuildBusyId(null);
     }
@@ -353,15 +368,15 @@ export default function AdminDashboard() {
         }),
       });
       if (!res.ok) {
-        toast.error("Failed to create announcement");
+        toast.error("No se pudo crear el anuncio");
         return;
       }
-      toast.success("Announcement published");
+      toast.success("Anuncio publicado");
       setAnnouncementTitle("");
       setAnnouncementContent("");
       loadAnnouncements();
     } catch {
-      toast.error("Network error");
+      toast.error("Error de conexión");
     }
   };
 
@@ -370,20 +385,20 @@ export default function AdminDashboard() {
     try {
       const res = await fetch("/api/admin/announcements");
       if (!res.ok) {
-        toast.error("Failed to load announcements");
+        toast.error("No se pudieron cargar los anuncios");
         return;
       }
       const data = await res.json();
       setAnnouncements(data.announcements || []);
     } catch {
-      toast.error("Failed to load announcements");
+      toast.error("No se pudieron cargar los anuncios");
     } finally {
       setAnnouncementsLoading(false);
     }
   }, []);
 
   const deleteAnnouncement = async (id: string, title: string) => {
-    if (!confirm(`Delete announcement "${title}"? This cannot be undone.`))
+    if (!confirm(`¿Eliminar el anuncio "${title}"? No se puede deshacer.`))
       return;
     try {
       const res = await fetch(`/api/admin/announcements/${id}`, {
@@ -391,13 +406,15 @@ export default function AdminDashboard() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to delete announcement");
+        toast.error(
+          serverMessage(data.error, "No se pudo eliminar el anuncio"),
+        );
         return;
       }
-      toast.success("Announcement deleted");
+      toast.success("Anuncio eliminado");
       loadAnnouncements();
     } catch {
-      toast.error("Failed to delete announcement");
+      toast.error("No se pudo eliminar el anuncio");
     }
   };
 
@@ -409,7 +426,7 @@ export default function AdminDashboard() {
     try {
       const res = await fetch("/api/admin/export");
       if (!res.ok) {
-        toast.error("Failed to export data");
+        toast.error("No se pudieron exportar los datos");
         return;
       }
       const data = await res.json();
@@ -424,9 +441,9 @@ export default function AdminDashboard() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success("Data exported successfully");
+      toast.success("Datos exportados");
     } catch {
-      toast.error("Failed to export data");
+      toast.error("No se pudieron exportar los datos");
     }
   };
 
@@ -434,7 +451,7 @@ export default function AdminDashboard() {
     try {
       const res = await fetch("/api/admin/backup");
       if (!res.ok) {
-        toast.error("Failed to create backup");
+        toast.error("No se pudo crear el respaldo");
         return;
       }
       const blob = await res.blob();
@@ -446,9 +463,9 @@ export default function AdminDashboard() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success("Backup downloaded successfully");
+      toast.success("Respaldo descargado");
     } catch {
-      toast.error("Failed to create backup");
+      toast.error("No se pudo crear el respaldo");
     }
   };
 
@@ -460,7 +477,7 @@ export default function AdminDashboard() {
 
     if (
       !confirm(
-        "Importing data will update or create teams, users, and challenges. If the file contains announcements, existing announcements will be replaced. If it contains game configuration, the existing configuration will be replaced. Existing activity (submissions, scores, etc.) will be preserved. This cannot be undone. Are you sure?",
+        "La importación actualiza o crea equipos y retos. Si el archivo trae anuncios, reemplaza los actuales. Si trae la configuración del evento, reemplaza la actual. La actividad existente (envíos, puntos, etc.) se conserva. No se puede deshacer. ¿Continuar?",
       )
     ) {
       e.target.value = "";
@@ -479,14 +496,16 @@ export default function AdminDashboard() {
 
       const result = await res.json();
       if (!res.ok) {
-        toast.error(result.error || "Failed to import data");
+        toast.error(
+          serverMessage(result.error, "No se pudieron importar los datos"),
+        );
         return;
       }
 
-      toast.success("Data imported successfully");
+      toast.success("Datos importados");
       loadChallenges();
     } catch {
-      toast.error("Failed to import data - invalid file format");
+      toast.error("No se pudo importar: formato de archivo no válido");
     } finally {
       e.target.value = "";
     }
@@ -500,7 +519,7 @@ export default function AdminDashboard() {
 
     if (
       !confirm(
-        "Restoring a backup will replace the entire database and all uploaded files with the backup contents. This cannot be undone. Are you sure?",
+        "Restaurar un respaldo reemplaza toda la base de datos y los archivos subidos por los del respaldo. No se puede deshacer. ¿Continuar?",
       )
     ) {
       e.target.value = "";
@@ -519,16 +538,18 @@ export default function AdminDashboard() {
 
       const result = await res.json();
       if (!res.ok) {
-        toast.error(result.error || "Failed to restore backup");
+        toast.error(
+          serverMessage(result.error, "No se pudo restaurar el respaldo"),
+        );
         return;
       }
 
-      toast.success("Backup restored successfully");
+      toast.success("Respaldo restaurado");
       // The whole database and uploaded files were replaced, so reload to
       // drop every tab's cached data.
       window.setTimeout(() => window.location.reload(), 300);
     } catch {
-      toast.error("Failed to restore backup - invalid file format");
+      toast.error("No se pudo restaurar: formato de archivo no válido");
     } finally {
       e.target.value = "";
     }
@@ -613,7 +634,7 @@ export default function AdminDashboard() {
           <GameConfiguration />
 
           <div className={`card ${styles.rulesCard}`}>
-            <h2 className={styles.rulesTitle}>Rules</h2>
+            <h2 className={styles.rulesTitle}>Reglas</h2>
             <RulesView />
           </div>
         </>

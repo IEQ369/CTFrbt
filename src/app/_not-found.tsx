@@ -44,7 +44,7 @@ export default function NotFound() {
           maxWidth: "400px",
         }}
       >
-        The page you&apos;re looking for doesn&apos;t exist or has been moved.
+        La página que buscas no existe o cambió de lugar.
       </p>
       <Link
         href="/"

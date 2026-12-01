@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
 import LoadingSpinner from "../ui/LoadingSpinner";
@@ -78,7 +79,7 @@ export default function UsersView({
       const data = await res.json();
       setUsers(data.users || []);
     } catch {
-      toast.error("Failed to load users");
+      toast.error("No se pudieron cargar los usuarios");
     } finally {
       setLoading(false);
     }
@@ -126,7 +127,8 @@ export default function UsersView({
             }),
           });
       const data = await res.json();
-      if (!res.ok) return data.error || "No se pudo guardar el usuario.";
+      if (!res.ok)
+        return serverMessage(data.error, "No se pudo guardar el usuario.");
 
       if (editing) {
         setUsers((current) =>
@@ -148,10 +150,11 @@ export default function UsersView({
 
   const deleteUser = async (id: string, alias: string) => {
     if (id === currentUserId) {
-      toast.error("Cannot delete your own account");
+      toast.error("No puedes eliminar tu propia cuenta");
       return;
     }
-    if (!confirm(`Delete user "${alias}"? This cannot be undone.`)) return;
+    if (!confirm(`¿Eliminar el usuario "${alias}"? No se puede deshacer.`))
+      return;
 
     try {
       const res = await fetch(`/api/admin/users/${id}`, {
@@ -160,15 +163,17 @@ export default function UsersView({
 
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to delete user");
+        toast.error(
+          serverMessage(data.error, "No se pudo eliminar el usuario"),
+        );
         return;
       }
 
-      toast.success(`User "${alias}" deleted`);
+      toast.success(`Usuario "${alias}" eliminado`);
       setUsers(users.filter((u) => u.id !== id));
       onUserUpdated?.();
     } catch {
-      toast.error("Failed to delete user");
+      toast.error("No se pudo eliminar el usuario");
     }
   };
 

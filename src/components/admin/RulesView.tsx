@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
 import LoadingSpinner from "../ui/LoadingSpinner";
@@ -13,13 +14,13 @@ export default function RulesView() {
     try {
       const res = await fetch("/api/admin/rules");
       if (!res.ok) {
-        toast.error("Failed to load rules");
+        toast.error("No se pudieron cargar las reglas");
         return;
       }
       const data = await res.json();
       setRules(data.rules || "");
     } catch {
-      toast.error("Failed to load rules");
+      toast.error("No se pudieron cargar las reglas");
     } finally {
       setLoading(false);
     }
@@ -40,13 +41,15 @@ export default function RulesView() {
 
       if (!res.ok) {
         const data = await res.json();
-        toast.error(data.error || "Failed to save rules");
+        toast.error(
+          serverMessage(data.error, "No se pudieron guardar las reglas"),
+        );
         return;
       }
 
-      toast.success("Rules saved successfully");
+      toast.success("Reglas guardadas");
     } catch {
-      toast.error("Failed to save rules");
+      toast.error("No se pudieron guardar las reglas");
     } finally {
       setSaving(false);
     }
@@ -66,14 +69,16 @@ export default function RulesView() {
           alignItems: "center",
         }}
       >
-        <h2 style={{ fontSize: "16px", fontWeight: 600 }}>Competition Rules</h2>
+        <h2 style={{ fontSize: "16px", fontWeight: 600 }}>
+          Reglas de la competencia
+        </h2>
         <button
           onClick={saveRules}
           className="btn btn-primary"
           disabled={saving}
           style={{ fontSize: "12px", padding: "6px 12px" }}
         >
-          {saving ? "Saving..." : "Save Rules"}
+          {saving ? "Guardando..." : "Guardar reglas"}
         </button>
       </div>
 
@@ -81,7 +86,7 @@ export default function RulesView() {
         <textarea
           value={rules}
           onChange={(e) => setRules(e.target.value)}
-          placeholder="Enter competition rules here (supports Markdown)..."
+          placeholder="Escribe aquí las reglas de la competencia..."
           rows={12}
           style={{
             width: "100%",

@@ -1,3 +1,4 @@
+import { serverMessage } from "@/lib/server-messages";
 import React from "react";
 import { TerminalState, TerminalAction, OutputBlock } from "./types";
 import ChallengeView, { ChallengeData } from "@/components/ChallengeView";
@@ -120,7 +121,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
   help: (args, { appendOutput }) => {
     appendOutput(
       <div style={{ lineHeight: "1.6" }}>
-        <div>Available Commands:</div>
+        <div>Comandos disponibles:</div>
         <ul
           style={{
             listStyle: "none",
@@ -130,67 +131,68 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           }}
         >
           <li>
-            <span style={{ color: "var(--fg)" }}>help</span> - Show this message
+            <span style={{ color: "var(--fg)" }}>help</span> - Muestra este
+            mensaje
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>clear</span> - Clear terminal
-            screen
+            <span style={{ color: "var(--fg)" }}>clear</span> - Limpia la
+            pantalla
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>challenges</span> - View
-            available CTF challenges
+            <span style={{ color: "var(--fg)" }}>challenges</span> - Muestra los
+            retos disponibles
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>logout</span> - End current
-            session
+            <span style={{ color: "var(--fg)" }}>logout</span> - Cierra la
+            sesión
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>whoami</span> - Display current
-            user info
+            <span style={{ color: "var(--fg)" }}>whoami</span> - Muestra tu
+            usuario
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>passwd</span> - Change your
-            password
+            <span style={{ color: "var(--fg)" }}>passwd</span> - Cambia tu
+            contraseña
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>pwd</span> - Print working
-            directory
+            <span style={{ color: "var(--fg)" }}>pwd</span> - Muestra el
+            directorio actual
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>ls</span> - List files and
-            directories
+            <span style={{ color: "var(--fg)" }}>ls</span> - Lista archivos y
+            directorios
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>cd &lt;dir&gt;</span> - Change
-            directory
+            <span style={{ color: "var(--fg)" }}>cd &lt;dir&gt;</span> - Cambia
+            de directorio
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>cat &lt;file&gt;</span> - View
-            file contents
+            <span style={{ color: "var(--fg)" }}>cat &lt;file&gt;</span> -
+            Muestra el contenido de un archivo
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>scoreboard</span> - View live
-            leaderboard
+            <span style={{ color: "var(--fg)" }}>scoreboard</span> - Muestra la
+            clasificación
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>rules</span> - View competition
-            rules
+            <span style={{ color: "var(--fg)" }}>rules</span> - Muestra las
+            reglas
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>team</span> - View your team
-            (leaders can customize icon &amp; color)
+            <span style={{ color: "var(--fg)" }}>team</span> - Muestra tu equipo
+            (el líder puede cambiar icono y color)
           </li>
           <li>
             <span style={{ color: "var(--fg)" }}>
               submit &lt;challenge_id&gt; &lt;flag&gt;
             </span>{" "}
-            - Submit a flag
+            - Envía una flag
           </li>
           <li>
             <span style={{ color: "var(--fg)" }}>
               hint &lt;challenge_id&gt; [n]
             </span>{" "}
-            - List or purchase hints
+            - Lista o compra pistas
           </li>
         </ul>
       </div>,
@@ -266,7 +268,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           </div>,
         );
       } catch {
-        appendOutput("Error listing challenges", "error");
+        appendOutput("No se pudieron listar los retos.", "error");
       }
       return;
     }
@@ -281,7 +283,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       try {
         const teams = await loadTeams();
         if (teams.length === 0) {
-          appendOutput("No files found.");
+          appendOutput("No hay archivos.");
           return;
         }
         appendOutput(
@@ -299,7 +301,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           </div>,
         );
       } catch {
-        appendOutput("Error listing teams", "error");
+        appendOutput("No se pudieron listar los equipos.", "error");
       }
       return;
     }
@@ -325,12 +327,12 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         const data = (await fetchCached("/api/rules")) as { rules?: string };
         appendOutput(
           <div style={{ whiteSpace: "pre-wrap" }}>
-            {data.rules || "No rules have been configured yet."}
+            {data.rules || "Todavía no hay reglas publicadas."}
           </div>,
           "view",
         );
       } catch {
-        appendOutput("Error reading rules.txt", "error");
+        appendOutput("No se pudieron leer las reglas.", "error");
       }
       return;
     }
@@ -399,7 +401,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           "view",
         );
       } catch {
-        appendOutput("Error reading challenge", "error");
+        appendOutput("No se pudo leer el reto.", "error");
       }
       return;
     }
@@ -432,7 +434,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           </div>,
         );
       } catch {
-        appendOutput("Error reading team info", "error");
+        appendOutput("No se pudo leer el equipo.", "error");
       }
       return;
     }
@@ -440,9 +442,9 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
 
   logout: async (args, { appendOutput }) => {
     const { signOut } = await import("next-auth/react");
-    appendOutput("Logging out...");
+    appendOutput("Cerrando sesión...");
     await signOut({ redirect: false });
-    appendOutput("Session terminated. Redirecting to home...", "system");
+    appendOutput("Sesión cerrada. Volviendo al inicio...", "system");
     window.location.href = "/";
   },
 
@@ -460,14 +462,11 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
 
   passwd: async (args, ctx) => {
     if (!ctx.session?.user) {
-      ctx.appendOutput(
-        "You must be logged in to change your password.",
-        "error",
-      );
+      ctx.appendOutput("Inicia sesión para cambiar tu contraseña.", "error");
       return;
     }
     if (args[0] !== undefined) {
-      ctx.appendOutput("Usage: passwd", "error");
+      ctx.appendOutput("Uso: passwd", "error");
       return;
     }
 
@@ -475,51 +474,61 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
 
     let currentPassword = "";
 
-    setTerminalPrompt(ctx, "Current password: ", "password", (input) => {
+    setTerminalPrompt(ctx, "Contraseña actual: ", "password", (input) => {
       currentPassword = input;
-      ctx.appendOutput("Enter new password:");
-      setTerminalPrompt(ctx, "New password: ", "password", async (input) => {
-        const newPassword = input;
-        ctx.appendOutput("Confirm new password:", "system");
-        setTerminalPrompt(
-          ctx,
-          "Confirm password: ",
-          "password",
-          async (confirm) => {
-            if (confirm !== newPassword) {
-              ctx.appendOutput("Passwords do not match.", "error");
-              return;
-            }
+      ctx.appendOutput("Escribe la nueva contraseña:");
+      setTerminalPrompt(
+        ctx,
+        "Nueva contraseña: ",
+        "password",
+        async (input) => {
+          const newPassword = input;
+          ctx.appendOutput("Confirma la nueva contraseña:", "system");
+          setTerminalPrompt(
+            ctx,
+            "Confirmar contraseña: ",
+            "password",
+            async (confirm) => {
+              if (confirm !== newPassword) {
+                ctx.appendOutput("Las contraseñas no coinciden.", "error");
+                return;
+              }
 
-            ctx.dispatch({ type: "SET_PROCESSING", payload: true });
-            try {
-              const res = await fetch("/api/auth/password", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ currentPassword, newPassword }),
-              });
-              const data = await res.json();
-              if (!res.ok)
-                throw new Error(data.error || "Failed to change password");
+              ctx.dispatch({ type: "SET_PROCESSING", payload: true });
+              try {
+                const res = await fetch("/api/auth/password", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ currentPassword, newPassword }),
+                });
+                const data = await res.json();
+                if (!res.ok)
+                  throw new Error(
+                    serverMessage(
+                      data.error,
+                      "No se pudo cambiar la contraseña",
+                    ),
+                  );
 
-              ctx.appendOutput(
-                <div style={{ color: "var(--success)" }}>
-                  Contraseña cambiada. Vuelve a iniciar sesión.
-                </div>,
-              );
-              // The server already closed every session of this account.
-              const { signOut } = await import("next-auth/react");
-              await new Promise((resolve) => setTimeout(resolve, 1500));
-              await signOut({ callbackUrl: "/auth/signin" });
-            } catch (e: unknown) {
-              const msg = e instanceof Error ? e.message : "Unknown error";
-              ctx.appendOutput(`Error: ${msg}`, "error");
-            } finally {
-              ctx.dispatch({ type: "SET_PROCESSING", payload: false });
-            }
-          },
-        );
-      });
+                ctx.appendOutput(
+                  <div style={{ color: "var(--success)" }}>
+                    Contraseña cambiada. Vuelve a iniciar sesión.
+                  </div>,
+                );
+                // The server already closed every session of this account.
+                const { signOut } = await import("next-auth/react");
+                await new Promise((resolve) => setTimeout(resolve, 1500));
+                await signOut({ callbackUrl: "/auth/signin" });
+              } catch (e: unknown) {
+                const msg = e instanceof Error ? e.message : "Unknown error";
+                ctx.appendOutput(`Error: ${msg}`, "error");
+              } finally {
+                ctx.dispatch({ type: "SET_PROCESSING", payload: false });
+              }
+            },
+          );
+        },
+      );
     });
   },
 
@@ -540,7 +549,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       };
 
       if (!data.categories || data.categories.length === 0) {
-        appendOutput("No challenges available yet.");
+        appendOutput("Todavía no hay retos.");
         return;
       }
 
@@ -622,13 +631,13 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         "view",
       );
     } catch {
-      appendOutput("Error loading challenges", "error");
+      appendOutput("No se pudieron cargar los retos.", "error");
     }
   },
 
   submit: async (args, ctx) => {
     if (!ctx.session?.user) {
-      ctx.appendOutput("You must be logged in to submit flags.", "error");
+      ctx.appendOutput("Inicia sesión para enviar flags.", "error");
       return;
     }
 
@@ -646,7 +655,8 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         body: JSON.stringify({ challengeId, flag }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Submission failed");
+      if (!res.ok)
+        throw new Error(serverMessage(data.error, "No se pudo enviar la flag"));
 
       if (data.correct) {
         ctx.appendOutput(
@@ -668,7 +678,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       } else {
         ctx.appendOutput(
           <div style={{ color: "var(--neon-amber)" }}>
-            [FAILED] Incorrect flag.
+            [FAILED] Flag incorrecta.
           </div>,
         );
       }
@@ -682,14 +692,14 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
 
   hint: async (args, ctx) => {
     if (!ctx.session?.user) {
-      ctx.appendOutput("You must be logged in to view hints.", "error");
+      ctx.appendOutput("Inicia sesión para ver las pistas.", "error");
       return;
     }
 
     const challengeId = args[0];
     if (!challengeId) {
       ctx.appendOutput(
-        "Usage: hint <challenge_id> — list hints, hint <challenge_id> <n> — purchase hint #n",
+        "Uso: hint <id_del_reto> lista las pistas; hint <id_del_reto> <n> compra la pista n",
         "error",
       );
       return;
@@ -700,7 +710,10 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         `/api/hints?challengeId=${encodeURIComponent(challengeId)}`,
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load hints");
+      if (!res.ok)
+        throw new Error(
+          serverMessage(data.error, "No se pudieron cargar las pistas"),
+        );
 
       const hints = (data.hints || []) as {
         id: string;
@@ -710,7 +723,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       }[];
 
       if (hints.length === 0) {
-        ctx.appendOutput("No hints available for this challenge.");
+        ctx.appendOutput("Este reto no tiene pistas.");
         return;
       }
 
@@ -720,7 +733,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         const target = Number.isInteger(index) ? hints[index - 1] : undefined;
         if (!target) {
           ctx.appendOutput(
-            `No hint #${args[1]} — this challenge has ${hints.length} hint${hints.length !== 1 ? "s" : ""}.`,
+            `No existe la pista ${args[1]}: este reto tiene ${hints.length}.`,
             "error",
           );
           return;
@@ -730,7 +743,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           ctx.appendOutput(
             <div style={{ whiteSpace: "pre-wrap" }}>
               <span style={{ color: "var(--fg-dim)" }}>
-                Hint {index} (already purchased):{" "}
+                Pista {index} (ya comprada):{" "}
               </span>
               {target.content}
             </div>,
@@ -744,7 +757,10 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           body: JSON.stringify({ hintId: target.id }),
         });
         const buyData = await buyRes.json();
-        if (!buyRes.ok) throw new Error(buyData.error || "Purchase failed");
+        if (!buyRes.ok)
+          throw new Error(
+            serverMessage(buyData.error, "No se pudo comprar la pista"),
+          );
 
         // Team score changed — drop caches that display it
         invalidateCache("/api/leaderboard");
@@ -753,8 +769,8 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         ctx.appendOutput(
           <div style={{ whiteSpace: "pre-wrap" }}>
             <span style={{ color: "var(--neon-amber)" }}>
-              Hint {index} unlocked
-              {buyData.cost > 0 ? ` (-${buyData.cost} pts)` : " (free)"}:{" "}
+              Pista {index} desbloqueada
+              {buyData.cost > 0 ? ` (-${buyData.cost} pts)` : " (gratis)"}:{" "}
             </span>
             {buyData.content}
           </div>,
@@ -769,14 +785,14 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
             h.purchased ? (
               <div key={h.id} style={{ whiteSpace: "pre-wrap" }}>
                 <span style={{ color: "var(--success)" }}>
-                  [{i + 1}] purchased:{" "}
+                  [{i + 1}] comprada:{" "}
                 </span>
                 {h.content}
               </div>
             ) : (
               <div key={h.id} style={{ color: "var(--fg-muted)" }}>
-                [{i + 1}] locked — {h.cost > 0 ? `${h.cost} pts` : "free"}. Run:
-                `hint {challengeId} {i + 1}`
+                [{i + 1}] bloqueada — {h.cost > 0 ? `${h.cost} pts` : "gratis"}.
+                Usa: `hint {challengeId} {i + 1}`
               </div>
             ),
           )}

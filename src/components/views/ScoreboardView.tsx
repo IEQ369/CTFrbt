@@ -62,7 +62,7 @@ export function ScoreboardView() {
           fontSize: "14px",
         }}
       >
-        Loading scoreboard...
+        Cargando clasificación...
       </div>
     );
   }
@@ -133,7 +133,7 @@ export function ScoreboardView() {
 
       {data.teams.length === 0 ? (
         <p style={{ color: "var(--fg-dim)", fontSize: "14px" }}>
-          No teams registered yet.
+          Todavía no hay equipos.
         </p>
       ) : (
         <table className="table">

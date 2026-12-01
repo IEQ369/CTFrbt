@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import toast from "react-hot-toast";
 import ExpiryCountdown from "@/components/ExpiryCountdown";
@@ -142,14 +143,16 @@ function InstancePanel({
         error?: string;
       };
       if (!res.ok) {
-        toast.error(data.error || "Failed to start instance");
+        toast.error(
+          serverMessage(data.error, "No se pudo iniciar la instancia"),
+        );
         return;
       }
       setLive(data.instance ?? null);
-      toast.success("Instance starting");
+      toast.success("Iniciando la instancia");
       onRefresh();
     } catch {
-      toast.error("Network error");
+      toast.error("Error de conexión");
     } finally {
       setBusy(false);
     }
@@ -166,14 +169,16 @@ function InstancePanel({
         error?: string;
       };
       if (!res.ok) {
-        toast.error(data.error || "Failed to stop instance");
+        toast.error(
+          serverMessage(data.error, "No se pudo detener la instancia"),
+        );
         return;
       }
       setLive(data.instance ?? null);
-      toast.success("Instance stopped");
+      toast.success("Instancia detenida");
       onRefresh();
     } catch {
-      toast.error("Network error");
+      toast.error("Error de conexión");
     } finally {
       setBusy(false);
     }
@@ -242,7 +247,7 @@ function InstancePanel({
             }}
           >
             {expiring ? (
-              "expiring — stopping instance…"
+              "venció: deteniendo la instancia…"
             ) : (
               <ExpiryCountdown
                 expiresAt={live.expiresAt}
@@ -275,11 +280,11 @@ function InstancePanel({
         <span style={{ marginLeft: "auto" }}>
           {!imageReady ? (
             <span style={{ fontSize: "12px", color: "var(--fg-dim)" }}>
-              image not built
+              imagen sin construir
             </span>
           ) : ["SUSPENDING", "SUSPENDED", "RESUMING"].includes(state) ? (
             <span style={{ fontSize: 12 }}>
-              Waiting for instance controller…
+              Esperando al controlador de instancias…
             </span>
           ) : running || state === "STARTING" ? (
             <button
@@ -371,30 +376,32 @@ export default function ChallengeView({
       const data = await res.json();
 
       if (res.status === 429) {
-        toast.error(data.error);
+        toast.error(serverMessage(data.error));
         return;
       }
 
       if (!res.ok) {
-        toast.error(data.error || "Submission failed");
+        toast.error(serverMessage(data.error, "No se pudo enviar la flag"));
         return;
       }
 
       if (data.correct) {
         if (data.alreadySubmitted) {
-          toast("Already submitted", { icon: "ℹ️" });
+          toast("Esa flag ya estaba registrada", { icon: "ℹ️" });
         } else {
-          toast.success(`+${data.points} pts — ${data.message}`);
+          toast.success(
+            `+${data.points} pts — ${data.message === "Correct!" ? "¡Correcto!" : data.message}`,
+          );
         }
         onSolved?.();
         markSolved(challenge.id);
       } else {
-        toast.error(data.message || "Incorrect");
+        toast.error("Flag incorrecta");
       }
 
       setFlag("");
     } catch {
-      toast.error("Network error");
+      toast.error("Error de conexión");
     } finally {
       setSubmitting(false);
     }
@@ -413,7 +420,7 @@ export default function ChallengeView({
       setHintsLoaded(true);
       setShowHints(true);
     } catch {
-      toast.error("Failed to load hints");
+      toast.error("No se pudieron cargar las pistas");
     }
   };
 
@@ -428,7 +435,7 @@ export default function ChallengeView({
       const data = await res.json();
 
       if (!res.ok && res.status !== 200) {
-        toast.error(data.error || "Failed to purchase hint");
+        toast.error(serverMessage(data.error, "No se pudo comprar la pista"));
         return;
       }
 
@@ -442,11 +449,11 @@ export default function ChallengeView({
       );
 
       if (data.cost > 0) {
-        toast(`Hint purchased (-${data.cost} pts)`, { icon: "💡" });
+        toast(`Pista comprada (-${data.cost} pts)`, { icon: "💡" });
         onSolved?.();
       }
     } catch {
-      toast.error("Network error");
+      toast.error("Error de conexión");
     }
   };
 
@@ -471,7 +478,7 @@ export default function ChallengeView({
           <h2 style={{ fontSize: "22px", fontWeight: 700 }}>Locked</h2>
         </div>
         <p style={{ color: "var(--fg-dim)", fontSize: "14px" }}>
-          Complete the prerequisite challenges to unlock this one.
+          Resuelve los retos previos para desbloquear este.
         </p>
       </div>
     );

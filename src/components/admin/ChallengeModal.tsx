@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useId, useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -64,7 +65,9 @@ async function send(url: string, method: "POST" | "PUT", body: unknown) {
   }
   const data = await res.json().catch(() => null);
   if (!res.ok)
-    throw new SaveError(data?.error || "No se pudo guardar el reto.");
+    throw new SaveError(
+      serverMessage(data?.error, "No se pudo guardar el reto."),
+    );
   return data.challenge;
 }
 

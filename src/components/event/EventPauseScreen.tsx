@@ -41,17 +41,17 @@ function PauseCountdown({ deadline }: { deadline: string }) {
 
   return (
     <div className={styles.countdown}>
-      <p className={styles.note}>RESUMING IN</p>
+      <p className={styles.note}>SE REANUDA EN</p>
       <div
         className={styles.digits}
         role="timer"
         aria-live="off"
-        aria-label={`Time remaining: ${display}`}
+        aria-label={`Tiempo restante: ${display}`}
       >
         {display}
       </div>
       {remaining === 0 && (
-        <p role="status">Waiting for the server to confirm resumption…</p>
+        <p role="status">Esperando que el servidor confirme la reanudación…</p>
       )}
     </div>
   );
@@ -67,8 +67,8 @@ export default function EventPauseScreen() {
     const ok = await refresh();
     setMessage(
       ok
-        ? "Status checked. The event is still paused."
-        : "Could not check status. Check your connection and try again.",
+        ? "Estado comprobado. El evento sigue en pausa."
+        : "No se pudo comprobar el estado. Revisa tu conexión y prueba de nuevo.",
     );
     setChecking(false);
   };
@@ -84,15 +84,15 @@ export default function EventPauseScreen() {
         <h1>{ready ? "EVENT PAUSED" : "CONNECTING…"}</h1>
         <p>
           {ready
-            ? "Take a break. Challenges and submissions are temporarily unavailable."
-            : "Checking the competition status."}
+            ? "Tómate un descanso. Los retos y los envíos no están disponibles por ahora."
+            : "Comprobando el estado de la competencia."}
         </p>
         {ready && config?.pausedUntil && (
           <PauseCountdown deadline={config.pausedUntil} />
         )}
         {ready && config?.pausedUntil && (
           <p>
-            Resumes at{" "}
+            Se reanuda a las{" "}
             <strong>
               {new Date(config.pausedUntil).toLocaleTimeString([], {
                 hour: "2-digit",
@@ -100,10 +100,10 @@ export default function EventPauseScreen() {
                 hour12: false,
               })}
             </strong>{" "}
-            (your local time)
+            (tu hora local)
           </p>
         )}
-        <p className={styles.note}>This view updates automatically.</p>
+        <p className={styles.note}>Esta pantalla se actualiza sola.</p>
         {message && <p role="status">{message}</p>}
         <div className={styles.actions}>
           <button
@@ -111,13 +111,13 @@ export default function EventPauseScreen() {
             disabled={checking}
             onClick={() => void checkStatus()}
           >
-            {checking ? "Checking…" : "Check status"}
+            {checking ? "Comprobando…" : "Comprobar estado"}
           </button>
           <button
             className="btn"
             onClick={() => void signOut({ callbackUrl: "/auth/signin" })}
           >
-            Sign out
+            Cerrar sesión
           </button>
         </div>
       </div>

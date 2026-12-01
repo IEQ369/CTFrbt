@@ -84,7 +84,7 @@ export default function AnnouncementsView({
           <LoadingSpinner />
         ) : announcements.length === 0 ? (
           <p style={{ fontSize: "12px", color: "var(--fg-dim)" }}>
-            No announcements yet
+            Todavía no hay anuncios
           </p>
         ) : (
           <div

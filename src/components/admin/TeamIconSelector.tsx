@@ -62,7 +62,7 @@ export default function TeamIconSelector({
         const catalog = await loadIconCatalog();
         setIcons(catalog);
       } catch {
-        setLoadError("Failed to load icons");
+        setLoadError("No se pudieron cargar los iconos");
       }
       setLoading(false);
     };
@@ -136,7 +136,7 @@ export default function TeamIconSelector({
         className="form-input"
         value={searchQuery}
         onChange={handleSearchChange}
-        placeholder="Search icons..."
+        placeholder="Buscar iconos..."
         style={{ fontSize: "13px", marginBottom: "10px" }}
         disabled={loading}
       />
@@ -156,11 +156,11 @@ export default function TeamIconSelector({
             color: "var(--fg-dim)",
           }}
         >
-          Loading icons...
+          Cargando iconos...
         </div>
       ) : filteredIcons.total === 0 ? (
         <p style={{ fontSize: "12px", color: "var(--fg-dim)" }}>
-          No icons match your search.
+          Ningún icono coincide con la búsqueda.
         </p>
       ) : (
         <>

@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
 import EventPauseControls from "./EventPauseControls";
@@ -74,7 +75,7 @@ export default function GameConfiguration() {
     try {
       const res = await fetch("/api/admin/game");
       if (!res.ok) {
-        toast.error("Failed to load game config");
+        toast.error("No se pudo cargar la configuración");
         return;
       }
       const data = await res.json();
@@ -114,7 +115,7 @@ export default function GameConfiguration() {
         setLeaderboardFreezeMinutes(null);
       }
     } catch {
-      toast.error("Failed to load game config");
+      toast.error("No se pudo cargar la configuración");
     } finally {
       setLoading(false);
     }
@@ -133,31 +134,29 @@ export default function GameConfiguration() {
     e.preventDefault();
 
     if (!startDate || !startTime) {
-      toast.error("START date and time are required");
+      toast.error("La fecha y la hora de inicio son obligatorias");
       return;
     }
 
     const startDateTime = parseLocalDateTime(startDate, startTime);
     if (!startDateTime) {
-      toast.error("Invalid START: use HH:mm (00:00–23:59)");
+      toast.error("Inicio no válido: usa HH:mm (00:00–23:59)");
       return;
     }
 
     let endDateTime: Date | null = null;
     if (endDate || endTime) {
       if (!endDate || !endTime) {
-        toast.error(
-          "Both END date and time must be provided, or leave both empty",
-        );
+        toast.error("Completa la fecha y la hora de fin, o deja ambas vacías");
         return;
       }
       endDateTime = parseLocalDateTime(endDate, endTime);
       if (!endDateTime) {
-        toast.error("Invalid END: use HH:mm (00:00–23:59)");
+        toast.error("Fin no válido: usa HH:mm (00:00–23:59)");
         return;
       }
       if (endDateTime <= startDateTime) {
-        toast.error("endTime must be after startTime");
+        toast.error("El fin debe ser posterior al inicio");
         return;
       }
     }
@@ -169,15 +168,15 @@ export default function GameConfiguration() {
       leaderboardFreezeMinutes > 0
     ) {
       if (!endDateTime) {
-        toast.error("leaderboardFreezeMinutes requires an END time to be set");
+        toast.error(
+          "Para congelar la clasificación hace falta una hora de fin",
+        );
         return;
       }
       const totalMinutes =
         (endDateTime.getTime() - startDateTime.getTime()) / (1000 * 60);
       if (leaderboardFreezeMinutes > totalMinutes) {
-        toast.error(
-          "leaderboardFreezeMinutes cannot exceed total competition duration",
-        );
+        toast.error("El congelamiento no puede durar más que la competencia");
         return;
       }
     }
@@ -201,7 +200,9 @@ export default function GameConfiguration() {
 
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to update game config");
+        toast.error(
+          serverMessage(data.error, "No se pudo actualizar la configuración"),
+        );
         return;
       }
 
@@ -234,9 +235,9 @@ export default function GameConfiguration() {
       }
 
       await refresh();
-      toast.success("Game config updated");
+      toast.success("Configuración guardada");
     } catch {
-      toast.error("Network error");
+      toast.error("Error de conexión");
     } finally {
       setSaving(false);
     }
@@ -282,7 +283,7 @@ export default function GameConfiguration() {
             marginBottom: "12px",
           }}
         >
-          Game Configuration
+          Configuración del evento
         </h2>
 
         {loading ? (
@@ -296,7 +297,7 @@ export default function GameConfiguration() {
               alignItems: "center",
             }}
           >
-            Loading game config...
+            Cargando configuración...
           </div>
         ) : (
           <form
@@ -316,7 +317,7 @@ export default function GameConfiguration() {
                 gap: "6px",
               }}
             >
-              <span style={headerSpan}>START</span>
+              <span style={headerSpan}>INICIO</span>
               <div style={fieldRow}>
                 <div style={dateWrapper}>
                   <input
@@ -326,7 +327,7 @@ export default function GameConfiguration() {
                     onChange={(e) => setStartDate(e.target.value)}
                     disabled={saving}
                     required
-                    aria-label="Start date"
+                    aria-label="Fecha de inicio"
                     style={inputStyle}
                   />
                 </div>
@@ -336,7 +337,7 @@ export default function GameConfiguration() {
                     onChange={setStartTime}
                     disabled={saving}
                     required
-                    ariaLabel="Start time in 24-hour format"
+                    ariaLabel="Hora de inicio en formato de 24 horas"
                   />
                 </div>
               </div>
@@ -349,7 +350,7 @@ export default function GameConfiguration() {
                 gap: "6px",
               }}
             >
-              <span style={headerSpan}>END (OPTIONAL)</span>
+              <span style={headerSpan}>FIN (OPCIONAL)</span>
               <div style={fieldRow}>
                 <div style={dateWrapper}>
                   <input
@@ -358,7 +359,7 @@ export default function GameConfiguration() {
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
                     disabled={saving}
-                    aria-label="End date"
+                    aria-label="Fecha de fin"
                     style={inputStyle}
                   />
                 </div>
@@ -367,7 +368,7 @@ export default function GameConfiguration() {
                     value={endTime}
                     onChange={setEndTime}
                     disabled={saving}
-                    ariaLabel="End time in 24-hour format"
+                    ariaLabel="Hora de fin en formato de 24 horas"
                   />
                 </div>
                 <button
@@ -376,9 +377,9 @@ export default function GameConfiguration() {
                   disabled={saving}
                   className="btn btn-sm"
                   style={{ height: "38px" }}
-                  aria-label="Clear end time"
+                  aria-label="Quitar la hora de fin"
                 >
-                  clear end
+                  quitar fin
                 </button>
               </div>
             </section>
@@ -390,7 +391,7 @@ export default function GameConfiguration() {
                 gap: "6px",
               }}
             >
-              <span style={headerSpan}>LEADERBOARD FREEZE (OPTIONAL)</span>
+              <span style={headerSpan}>CONGELAR CLASIFICACIÓN (OPCIONAL)</span>
               <div style={fieldRow}>
                 <div style={dateWrapper}>
                   <input
@@ -409,7 +410,7 @@ export default function GameConfiguration() {
                     }
                     disabled={saving}
                     min={0}
-                    aria-label="Leaderboard freeze minutes before end"
+                    aria-label="Minutos de congelamiento antes del fin"
                     style={inputStyle}
                     placeholder="0"
                   />
@@ -422,7 +423,7 @@ export default function GameConfiguration() {
                       fontFamily: "var(--font-mono)",
                     }}
                   >
-                    minutes before end
+                    minutos antes del fin
                   </span>
                 </div>
               </div>
@@ -434,9 +435,9 @@ export default function GameConfiguration() {
                   margin: 0,
                 }}
               >
-                Minutes before competition end to freeze leaderboard for
-                participants. Admins always see real-time scores. Leave empty or
-                0 to disable.
+                Minutos antes del fin en que los participantes dejan de ver
+                cambios en la clasificación. Los administradores la ven siempre
+                en tiempo real. Escribe 0 para desactivarlo.
               </p>
             </section>
 
@@ -449,7 +450,7 @@ export default function GameConfiguration() {
                 fontSize: "13px",
               }}
             >
-              {saving ? "Saving..." : "Save"}
+              {saving ? "Guardando..." : "Guardar"}
             </button>
           </form>
         )}
@@ -469,15 +470,13 @@ export default function GameConfiguration() {
               lineHeight: 1.8,
             }}
           >
-            • Antes del inicio: Los retos estan ocultos y los envios estan
+            • Antes del inicio: Los retos están ocultos y los envíos, bloqueados
+            <br />
+            • Durante el juego: Los retos son visibles y se permiten envíos
+            <br />
+            • Después del fin: Los retos siguen visibles, pero los envíos están
             bloqueados
-            <br />
-            • Durante el juego: Los retos son visibles y los envios son
-            permitidos
-            <br />
-            • Despues del fin: Los retos permanecen visibles pero los envios
-            estan bloqueados
-            <br />• Sin hora de fin: La competencia continua indefinidamente
+            <br />• Sin hora de fin: La competencia continúa indefinidamente
           </p>
         </div>
       </div>

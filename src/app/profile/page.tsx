@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useEffect, useState, useCallback } from "react";
 import { useSession, signOut } from "next-auth/react";
 import toast from "react-hot-toast";
@@ -55,15 +56,15 @@ export default function Profile() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error);
+        toast.error(serverMessage(data.error));
         return;
       }
       toast.success(
-        `Team "${data.team.name}" created! Code: ${data.team.code}`,
+        `Equipo "${data.team.name}" creado. Código: ${data.team.code}`,
       );
       loadTeam();
     } catch {
-      toast.error("Failed to create team");
+      toast.error("No se pudo crear el equipo");
     } finally {
       setCreating(false);
     }
@@ -80,13 +81,13 @@ export default function Profile() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error);
+        toast.error(serverMessage(data.error));
         return;
       }
-      toast.success(`Joined "${data.team.name}"`);
+      toast.success(`Te uniste a "${data.team.name}"`);
       loadTeam();
     } catch {
-      toast.error("Failed to join team");
+      toast.error("No se pudo entrar al equipo");
     } finally {
       setCreating(false);
     }
@@ -95,7 +96,9 @@ export default function Profile() {
   if (!session) {
     return (
       <div style={{ paddingTop: "32px" }}>
-        <p style={{ color: "var(--fg-dim)" }}>Sign in to view your profile.</p>
+        <p style={{ color: "var(--fg-dim)" }}>
+          Inicia sesión para ver tu perfil.
+        </p>
       </div>
     );
   }
@@ -112,7 +115,7 @@ export default function Profile() {
           fontSize: "14px",
         }}
       >
-        Loading profile...
+        Cargando perfil...
       </div>
     );
   }
@@ -226,7 +229,7 @@ export default function Profile() {
               marginBottom: "16px",
             }}
           >
-            You are not in a team
+            No estás en un equipo
           </div>
 
           {/* Create team */}

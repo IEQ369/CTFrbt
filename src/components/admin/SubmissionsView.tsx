@@ -52,13 +52,13 @@ export default function SubmissionsView() {
     try {
       const res = await fetch("/api/admin/submissions");
       if (!res.ok) {
-        toast.error("Failed to load submissions");
+        toast.error("No se pudieron cargar los envíos");
         return;
       }
       const data = await res.json();
       setSubmissions(data.submissions || []);
     } catch {
-      toast.error("Failed to load submissions");
+      toast.error("No se pudieron cargar los envíos");
     } finally {
       setLoading(false);
     }
