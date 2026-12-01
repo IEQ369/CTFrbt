@@ -7,6 +7,11 @@ import { isValidChallengeLink, isValidPoints } from "@/lib/validation";
 import { rm } from "fs/promises";
 import { uploadDirFor } from "@/lib/uploads";
 import { deleteInstance } from "@/lib/orchestrator";
+import {
+  HintConflictError,
+  parseHints,
+  replaceHints,
+} from "@/lib/challenge-hints";
 
 // PUT /api/admin/challenges/[id] — Update a challenge
 export async function PUT(
@@ -36,6 +41,28 @@ export async function PUT(
       solveExplanation,
     } = body;
 
+    for (const [field, value] of Object.entries({
+      title,
+      description,
+      category,
+      difficulty,
+    })) {
+      if (value !== undefined && (typeof value !== "string" || !value.trim())) {
+        return NextResponse.json(
+          { error: `${field} must not be empty` },
+          { status: 400 },
+        );
+      }
+    }
+
+    const hints = body.hints === undefined ? null : parseHints(body.hints);
+    if (body.hints !== undefined && hints === null) {
+      return NextResponse.json(
+        { error: "hints must be a list of { id?, content, cost }" },
+        { status: 400 },
+      );
+    }
+
     if (points !== undefined && !isValidPoints(points)) {
       return NextResponse.json(
         { error: "points must be a non-negative integer" },
@@ -61,30 +88,39 @@ export async function PUT(
       );
     }
 
-    const challenge = await prisma.challenge.update({
-      where: { id },
-      data: {
-        ...(title !== undefined && { title }),
-        ...(description !== undefined && { description }),
-        ...(points !== undefined && { points: Number(points) }),
-        ...(flag !== undefined && { flag }),
-        ...(multipleFlags !== undefined && {
-          multipleFlags: Boolean(multipleFlags),
-        }),
-        ...(category !== undefined && { category }),
-        ...(difficulty !== undefined && { difficulty }),
-        ...(isActive !== undefined && { isActive: Boolean(isActive) }),
-        ...(isLocked !== undefined && { isLocked: Boolean(isLocked) }),
-        ...(link !== undefined && { link: link || null }),
-        ...(solveExplanation !== undefined && {
-          solveExplanation: solveExplanation || null,
-        }),
-      },
+    const challenge = await prisma.$transaction(async (tx) => {
+      if (hints) await replaceHints(tx, id, hints);
+      return tx.challenge.update({
+        where: { id },
+        data: {
+          ...(title !== undefined && { title }),
+          ...(description !== undefined && { description }),
+          ...(points !== undefined && { points: Number(points) }),
+          ...(flag !== undefined && { flag }),
+          ...(multipleFlags !== undefined && {
+            multipleFlags: Boolean(multipleFlags),
+          }),
+          ...(category !== undefined && { category }),
+          ...(difficulty !== undefined && { difficulty }),
+          ...(isActive !== undefined && { isActive: Boolean(isActive) }),
+          ...(isLocked !== undefined && { isLocked: Boolean(isLocked) }),
+          ...(link !== undefined && { link: link || null }),
+          ...(solveExplanation !== undefined && {
+            solveExplanation: solveExplanation || null,
+          }),
+        },
+        include: {
+          hints: { include: { _count: { select: { teamHints: true } } } },
+        },
+      });
     });
 
     invalidate(CACHE_KEYS.CHALLENGES);
     return NextResponse.json({ challenge });
   } catch (error) {
+    if (error instanceof HintConflictError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     console.error("Challenge update error:", error);
     return NextResponse.json(
       { error: "Internal server error" },

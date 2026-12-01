@@ -16,10 +16,8 @@ import AdminTabs from "./AdminTabs";
 import AdminHeader from "./AdminHeader";
 import AnnouncementsView, { type Announcement } from "./AnnouncementsView";
 import FleetView from "./FleetView";
-import ChallengesManagement, {
-  type Challenge,
-  type ChallengeForm,
-} from "./ChallengesManagement";
+import ChallengesManagement from "./ChallengesManagement";
+import type { Challenge } from "./ChallengePanels";
 
 export default function AdminDashboard() {
   const { data: session, status } = useSession();
@@ -28,42 +26,9 @@ export default function AdminDashboard() {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // New challenge form
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<ChallengeForm>({
-    title: "",
-    description: "",
-    points: 100,
-    flag: "",
-    category: "web",
-    difficulty: "easy",
-    link: "",
-    hints: [],
-    mode: "static",
-    dockerfile: "",
-  });
-  const [creating, setCreating] = useState(false);
-  const [formFiles, setFormFiles] = useState<File[]>([]);
-  const [buildStatus, setBuildStatus] = useState<{
-    state: string;
-    log: string | null;
-  } | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [testBusyId, setTestBusyId] = useState<string | null>(null);
   const [rebuildBusyId, setRebuildBusyId] = useState<string | null>(null);
-
-  const emptyForm: ChallengeForm = {
-    title: "",
-    description: "",
-    points: 100,
-    flag: "",
-    category: "web",
-    difficulty: "easy",
-    link: "",
-    hints: [],
-    mode: "static",
-    dockerfile: "",
-  };
 
   // Announcement
   const [announcementTitle, setAnnouncementTitle] = useState("");
@@ -163,99 +128,6 @@ export default function AdminDashboard() {
     };
   }, [buildingIds]);
 
-  const createChallenge = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCreating(true);
-    try {
-      let res: Response;
-      if (formFiles.length > 0) {
-        const formData = new FormData();
-        formData.append("title", form.title);
-        formData.append("description", form.description);
-        formData.append("points", String(form.points));
-        formData.append("flag", form.flag);
-        formData.append("category", form.category);
-        formData.append("difficulty", form.difficulty);
-        if (form.link) formData.append("link", form.link);
-        if (form.hints.length > 0) {
-          formData.append("hints", JSON.stringify(form.hints));
-        }
-        for (const file of formFiles) formData.append("file", file);
-        res = await fetch("/api/admin/challenges", {
-          method: "POST",
-          body: formData,
-        });
-      } else {
-        res = await fetch("/api/admin/challenges", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
-        });
-      }
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error);
-        return;
-      }
-      const challengeId = data.challenge.id as string;
-
-      if (form.mode === "dynamic") {
-        // Save the Dockerfile and kick off the image build, then poll it.
-        const cfgRes = await fetch(
-          `/api/admin/challenges/${challengeId}/container`,
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ dockerfile: form.dockerfile }),
-          },
-        );
-        const cfgData = await cfgRes.json();
-        if (!cfgRes.ok) {
-          toast.error(cfgData.error || "Failed to save Dockerfile");
-          return;
-        }
-        for (const w of cfgData.warnings ?? []) {
-          toast(`Dockerfile: ${w}`, { icon: "⚠️" });
-        }
-        const deadline = Date.now() + 10 * 60 * 1000;
-        let finalState = cfgData.config.buildState as string;
-        setBuildStatus({ state: finalState, log: null });
-        while (Date.now() < deadline) {
-          await new Promise((r) => setTimeout(r, 2000));
-          const pollRes = await fetch(
-            `/api/admin/challenges/${challengeId}/container`,
-          );
-          if (!pollRes.ok) break;
-          const pollData = await pollRes.json();
-          finalState = pollData.config.buildState as string;
-          const log = pollData.config.buildLog as string | null;
-          setBuildStatus({ state: finalState, log });
-          if (finalState === "READY" || finalState === "FAILED") break;
-        }
-        if (finalState === "READY") {
-          toast.success(`Challenge "${form.title}" created — image ready`);
-        } else {
-          toast.error(
-            `Challenge "${form.title}" created — image build ${finalState}`,
-          );
-        }
-      } else {
-        toast.success(`Challenge "${form.title}" created`);
-      }
-
-      setShowForm(false);
-      setForm(emptyForm);
-      setBuildStatus(null);
-      setFormFiles([]);
-      loadChallenges();
-    } catch {
-      toast.error("Failed to create challenge");
-    } finally {
-      setCreating(false);
-      setBuildStatus(null);
-    }
-  };
-
   const toggleChallenge = async (id: string, isActive: boolean) => {
     try {
       const res = await fetch(`/api/admin/challenges/${id}`, {
@@ -293,28 +165,40 @@ export default function AdminDashboard() {
     }
   };
 
-  const uploadFiles = async (challengeId: string, files: File[]) => {
+  // Returns an error, or null once every file is stored. One request per file:
+  // the server truncates bodies over 30 MB.
+  const uploadFiles = async (
+    challengeId: string,
+    files: File[],
+  ): Promise<string | null> => {
     setUploadingId(challengeId);
     try {
-      const formData = new FormData();
-      for (const file of files) formData.append("file", file);
-      const res = await fetch(`/api/admin/challenges/${challengeId}/files`, {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Failed to upload files");
-        return;
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await fetch(`/api/admin/challenges/${challengeId}/files`, {
+          method: "POST",
+          body: formData,
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          const error = `${file.name}: ${data?.error || "no se pudo subir"}`;
+          toast.error(error);
+          return error;
+        }
       }
-      loadChallenges();
       toast.success(
-        files.length === 1 ? "File uploaded" : `${files.length} files uploaded`,
+        files.length === 1
+          ? "Archivo subido"
+          : `${files.length} archivos subidos`,
       );
+      return null;
     } catch {
-      toast.error("Failed to upload files");
+      toast.error("No se pudieron subir los archivos");
+      return "No se pudieron subir los archivos. Prueba de nuevo.";
     } finally {
       setUploadingId(null);
+      await loadChallenges();
     }
   };
 
@@ -677,20 +561,12 @@ export default function AdminDashboard() {
       {activeTab === "challenges" && (
         <ChallengesManagement
           challenges={challenges}
-          showForm={showForm}
-          form={form}
-          formFiles={formFiles}
-          creating={creating}
-          buildStatus={buildStatus}
           categoryOptions={categoryOptions}
           uploadingId={uploadingId}
           testBusyId={testBusyId}
           rebuildBusyId={rebuildBusyId}
           ttlBusyId={ttlBusyId}
-          onToggleForm={() => setShowForm(!showForm)}
-          onFormChange={setForm}
-          onFormFilesChange={setFormFiles}
-          onSubmit={createChallenge}
+          onReload={loadChallenges}
           onToggleChallenge={toggleChallenge}
           onDeleteChallenge={deleteChallenge}
           onUploadFiles={uploadFiles}

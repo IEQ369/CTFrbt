@@ -965,6 +965,64 @@ body::after {
   border-top: 1px solid var(--border);
 }
 
+.btn-selected {
+  border-color: var(--fg);
+}
+
+.modal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-tabs .btn:not(.btn-selected) {
+  color: var(--fg-muted);
+}
+
+.modal-fieldset {
+  min-width: 0;
+  border: none;
+}
+
+.modal-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0 12px;
+}
+
+.modal-hint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.modal-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.modal-note,
+.modal-warning {
+  margin-bottom: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+
+.modal-warning {
+  color: var(--warning);
+}
+
 /* Tables */
 .table {
   width: 100%;
