@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { AliasTakenError, createAccount } from "@/lib/participants";
 import bcrypt from "bcryptjs";
 import { withBcryptSlot, BcryptBusyError } from "@/lib/bcrypt-limit";
 import { ALIAS_REGEX } from "@/lib/credentials-validation";
@@ -109,12 +110,10 @@ export async function POST(request: Request) {
       bcrypt.hash(password, 12),
     );
 
-    const user = await prisma.user.create({
-      data: {
-        alias: trimmedAlias,
-        name: trimmedName,
-        password: hashedPassword,
-      },
+    const user = await createAccount({
+      alias: trimmedAlias,
+      name: trimmedName,
+      password: hashedPassword,
     });
 
     return NextResponse.json(
@@ -125,7 +124,10 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error: unknown) {
-    if ((error as { code?: string }).code === "P2002") {
+    if (
+      error instanceof AliasTakenError ||
+      (error as { code?: string }).code === "P2002"
+    ) {
       return NextResponse.json(
         { error: "Alias is already taken" },
         { status: 409 },
