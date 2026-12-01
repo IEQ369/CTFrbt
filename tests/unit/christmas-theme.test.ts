@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { activeTheme } from "@/themes";
+import {
+  advance,
+  createFlakes,
+  crystal,
+  density,
+  LAYER_NAMES,
+  LAYERS,
+} from "@/themes/christmas/flakes";
+import { pickColor } from "@/themes/christmas/palette";
+
+const screen = { width: 1280, height: 720 };
+
+function seeded(seed = 7) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+describe("activeTheme", () => {
+  it("accepts a known theme and ignores anything else", () => {
+    expect(activeTheme(" Christmas ")).toBe("christmas");
+    expect(activeTheme("")).toBeNull();
+    expect(activeTheme("halloween")).toBeNull();
+    expect(activeTheme("constructor")).toBeNull();
+  });
+});
+
+describe("snow", () => {
+  it("starts every flake fully above the screen", () => {
+    const flakes = createFlakes(screen, seeded());
+    for (const name of LAYER_NAMES) {
+      for (const flake of flakes[name]) {
+        expect(flake.y * screen.height + flake.radius).toBeLessThanOrEqual(
+          1e-6,
+        );
+      }
+    }
+  });
+
+  it("only lets flakes enter from the top during ten minutes", () => {
+    const random = seeded();
+    const flakes = createFlakes(screen, random);
+    for (let i = 0; i < 6000; i++) {
+      for (const name of LAYER_NAMES) {
+        const before = flakes[name].map((f) => f.y);
+        advance(flakes[name], LAYERS[name].count, 0.1, i / 10, screen, random);
+        flakes[name].forEach((flake, n) => {
+          const moved = flake.y - before[n];
+          const restarted =
+            flake.y * screen.height + flake.radius <= 1e-6 && moved <= 0;
+          if (!restarted && (moved < 0 || moved > 0.11)) {
+            expect.fail(`${name} flake jumped by ${moved}`);
+          }
+        });
+      }
+    }
+    expect(flakes.far.filter((f) => !f.retired)).toHaveLength(LAYERS.far.count);
+  });
+
+  it("retires flakes after they fall and brings them back from the top", () => {
+    const random = seeded();
+    const { middle } = createFlakes(screen, random);
+    const run = (limit: number, seconds: number) => {
+      for (let t = 0; t < seconds; t += 0.1) {
+        advance(middle, limit, 0.1, t, screen, random);
+      }
+    };
+    run(60, 20);
+    const visible = middle.filter((f) => !f.retired && f.wait <= 0 && f.y > 0);
+    advance(middle, 10, 0.1, 20, screen, random);
+    const kept = visible.filter((f) => !f.retired);
+    expect(kept.length).toBeGreaterThan(visible.length - 3);
+    run(10, 60);
+    expect(middle.filter((f) => !f.retired)).toHaveLength(10);
+    advance(middle, 60, 0.1, 80, screen, random);
+    const back = middle.slice(10, 60);
+    expect(back.every((f) => !f.retired && f.y < 0)).toBe(true);
+  });
+
+  it("is mostly white with red, green and gold", () => {
+    const random = seeded();
+    const total = { white: 0, red: 0, green: 0, gold: 0 };
+    for (let i = 0; i < 5000; i++) total[pickColor(random, 0.66)] += 1;
+    expect(total.white / 5000).toBeGreaterThan(0.6);
+    expect(Math.min(total.red, total.green, total.gold)).toBeGreaterThan(300);
+  });
+
+  it("limits the number of flakes on any screen", () => {
+    expect(density({ width: 360, height: 640 })).toBe(0.35);
+    expect(density({ width: 7680, height: 4320 })).toBe(1.5);
+  });
+
+  it("draws crystals with strokes only", () => {
+    const shape = crystal(6, [[0.5, 0.3]]);
+    expect(shape).toMatch(/^[-\\|/* \n]+$/);
+    expect(new Set(shape.split("\n").map((l) => l.length)).size).toBe(1);
+  });
+});

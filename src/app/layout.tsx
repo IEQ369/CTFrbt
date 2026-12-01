@@ -6,6 +6,8 @@ import { authOptions } from "@/lib/auth";
 import Providers from "@/components/Providers";
 import TerminalWindow from "@/components/terminal/TerminalWindow";
 import Background3D from "@/components/Background3D";
+import { activeTheme } from "@/themes";
+import ThemeLayer from "@/themes/ThemeLayer";
 import { Toaster } from "react-hot-toast";
 import { FaCheck, FaTimes } from "react-icons/fa";
 
@@ -30,12 +32,14 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await getServerSession(authOptions);
+  const theme = activeTheme();
 
   return (
     <html lang="en">
       <body className={`${robotoMono.variable} ${inter.variable}`}>
         <Providers session={session}>
           <Background3D />
+          {theme && <ThemeLayer theme={theme} />}
           <TerminalWindow session={session}>{children}</TerminalWindow>
           <Toaster
             position="top-center"
