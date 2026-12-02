@@ -12,6 +12,7 @@ import {
   sanitizeUploadName,
   uploadDirFor,
 } from "@/lib/uploads";
+import { isFlagContent } from "@/lib/team-flag";
 
 // GET /api/admin/challenges — List all challenges (admin)
 export async function GET() {
@@ -43,6 +44,8 @@ interface ChallengeCreateInput {
   points?: number;
   flag?: string;
   multipleFlags?: boolean;
+  dynamicFlags?: boolean;
+  flagContent?: string | null;
   category?: string;
   difficulty?: string;
   isActive?: boolean;
@@ -51,6 +54,7 @@ interface ChallengeCreateInput {
   solveExplanation?: string;
   flags?: Array<{ flag: string; points: number }>;
   hints?: Array<{ content: string; cost: number }>;
+  mode?: string;
 }
 
 // POST /api/admin/challenges — Create a new challenge
@@ -82,6 +86,9 @@ export async function POST(request: Request) {
         category: field("category"),
         difficulty: field("difficulty"),
         link: field("link"),
+        dynamicFlags: form.get("dynamicFlags") === "true",
+        flagContent: field("flagContent"),
+        mode: field("mode"),
       };
       uploads = (form.getAll("file") as Array<File | string>).filter(
         (f): f is File => f instanceof File,
@@ -123,6 +130,9 @@ export async function POST(request: Request) {
       points,
       flag,
       multipleFlags,
+      dynamicFlags,
+      flagContent,
+      mode,
       category,
       difficulty,
       isActive,
@@ -175,6 +185,49 @@ export async function POST(request: Request) {
       );
     }
 
+    if (dynamicFlags !== undefined && typeof dynamicFlags !== "boolean") {
+      return NextResponse.json(
+        { error: "dynamicFlags must be a boolean" },
+        { status: 400 },
+      );
+    }
+
+    if (
+      body.flagContent != null &&
+      (typeof body.flagContent !== "string" || !isFlagContent(body.flagContent))
+    ) {
+      return NextResponse.json(
+        { error: "flagContent must be letters, digits, - and _" },
+        { status: 400 },
+      );
+    }
+
+    if (dynamicFlags) {
+      if (multipleFlags) {
+        return NextResponse.json(
+          { error: "dynamicFlags cannot be used with multipleFlags" },
+          { status: 400 },
+        );
+      }
+      if (mode !== "dynamic") {
+        return NextResponse.json(
+          {
+            error: "dynamicFlags is only available on dynamic challenges",
+          },
+          { status: 400 },
+        );
+      }
+      if (flag && !isFlagContent(flag)) {
+        return NextResponse.json(
+          {
+            error:
+              "dynamicFlags requires the flag to be content: letters, digits, - and _",
+          },
+          { status: 400 },
+        );
+      }
+    }
+
     const challenge = await prisma.challenge.create({
       data: {
         title,
@@ -182,6 +235,7 @@ export async function POST(request: Request) {
         points: Number(points),
         flag: multipleFlags ? null : flag,
         multipleFlags: Boolean(multipleFlags),
+        dynamicFlags: Boolean(dynamicFlags),
         category,
         difficulty,
         isActive: isActive !== false,

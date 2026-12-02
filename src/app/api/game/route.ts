@@ -20,6 +20,7 @@ export async function GET() {
               pausedUntil: config.pausedUntil?.toISOString() ?? null,
               registrationEnabled: config.registrationEnabled,
               leaderboardFreezeMinutes: config.leaderboardFreezeMinutes ?? null,
+              flagPrefix: config.flagPrefix ?? null,
             }
           : null,
       },

@@ -14,6 +14,7 @@ import {
   createChallenge,
   createUser,
   mockSession,
+  setGameConfig,
 } from "../helpers/factories";
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -94,7 +95,7 @@ describe("admin test instance", () => {
     const body = await res.json();
     expect(body.config.testContainerId).toBe("ctfrbt-test-abc123");
     expect(body.config.testState).toBe("RUNNING");
-    expect(body.config.testAccessUrl).toBe("http://localhost:45123");
+    expect(body.config.testAccessUrl).toBe("http://localhost:45123/");
     expect(body.config.testExpiresAt).not.toBeNull();
 
     // ~30 minute TTL.
@@ -116,6 +117,47 @@ describe("admin test instance", () => {
     expect(sent.env.CTFRBT_TEST).toBe("true");
     expect(sent.labels["ctfrbt.test"]).toBe("true");
     expect(sent.labels["ctfrbt.challengeId"]).toBe(challenge.id);
+  });
+
+  it("POST starts a test instance with the configured flag prefix", async () => {
+    const admin = await createAdminUser();
+    const challenge = await createChallenge();
+    mockSession(admin);
+    await createReadyConfig(challenge.id);
+    const game = await setGameConfig(
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() + 3 * 3600_000),
+    );
+    await prisma.gameConfig.update({
+      where: { id: game.id },
+      data: { flagPrefix: "scesinoel" },
+    });
+
+    const calls = mockOrchestrator({
+      "/instances": {
+        status: 201,
+        body: {
+          containerId: "ctfrbt-test-abc123",
+          name: "ctfrbt-test-abc123",
+          state: "RUNNING",
+          routes: [{ containerPort: 80, hostPort: 45123, protocol: "tcp" }],
+        },
+      },
+    });
+
+    const res = await POST(
+      new Request(
+        `http://localhost/api/admin/challenges/${challenge.id}/test-instance`,
+      ),
+      params(challenge.id),
+    );
+    expect(res.status).toBe(200);
+
+    const create = calls.find(
+      (c) => c.method === "POST" && c.url === "/instances",
+    );
+    const sent = JSON.parse(create!.body!);
+    expect(sent.env.FLAG).toBe(`scesinoel{test-${challenge.id}}`);
   });
 
   it("POST rejects a challenge whose image failed to build", async () => {

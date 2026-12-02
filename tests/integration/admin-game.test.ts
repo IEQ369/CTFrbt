@@ -59,6 +59,43 @@ describe("admin game config", () => {
     expect(body.config?.startTime).not.toBeNull();
   });
 
+  it("POST persists and returns flagPrefix", async () => {
+    const admin = await createAdminUser();
+    mockSession(admin);
+
+    const res = await POST(
+      json({ startTime: start, endTime: end, flagPrefix: "scesinoel" }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.config.flagPrefix).toBe("scesinoel");
+
+    const read = await GET();
+    const readBody = await read.json();
+    expect(readBody.config.flagPrefix).toBe("scesinoel");
+  });
+
+  it("POST rejects an invalid flagPrefix", async () => {
+    const admin = await createAdminUser();
+    mockSession(admin);
+
+    for (const bad of [
+      "sces inoel",
+      "sces.inoel",
+      "flag{}",
+      "sces{inoel}",
+      "",
+    ]) {
+      const res = await POST(
+        json({ startTime: start, endTime: end, flagPrefix: bad }),
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(
+      (await prisma.gameConfig.findFirst())?.flagPrefix ?? null,
+    ).toBeNull();
+  });
+
   it("POST upserts into a single row", async () => {
     const admin = await createAdminUser();
     mockSession(admin);
