@@ -55,6 +55,7 @@ export interface ChallengeData {
   isSolved: boolean;
   solveCount: number;
   multipleFlags: boolean;
+  dynamicFlags?: boolean;
   link: string | null;
   files: ChallengeFile[];
   // Dynamic challenge (#5): absent/undefined on static challenges.
@@ -321,6 +322,136 @@ function InstancePanel({
         >
           {String(live.lastLog).slice(-2000)}
         </pre>
+      )}
+    </div>
+  );
+}
+
+function TeamFlagPanel({
+  challengeId,
+  isDynamic,
+}: {
+  challengeId: string;
+  isDynamic: boolean;
+}) {
+  const [flag, setFlag] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/challenges/${challengeId}/flag`);
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage(data.error || "No flag available yet");
+        return;
+      }
+      setFlag(data.flag ?? null);
+    } catch {
+      setMessage("Network error");
+    } finally {
+      setBusy(false);
+    }
+  }, [challengeId]);
+
+  const copy = async () => {
+    if (!flag) return;
+    try {
+      await navigator.clipboard.writeText(flag);
+      toast.success("Flag copied");
+    } catch {
+      toast.error("Copy failed");
+    }
+  };
+
+  return (
+    <div
+      style={{
+        marginBottom: "20px",
+        padding: "12px",
+        border: "1px solid var(--border)",
+      }}
+    >
+      <h3
+        style={{
+          fontSize: "12px",
+          color: "var(--fg-dim)",
+          textTransform: "uppercase",
+          letterSpacing: "1px",
+          marginBottom: "8px",
+        }}
+      >
+        My flag
+      </h3>
+      {flag ? (
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <code
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "13px",
+              wordBreak: "break-all",
+            }}
+          >
+            {flag}
+          </code>
+          <button
+            onClick={copy}
+            style={{
+              marginLeft: "auto",
+              background: "transparent",
+              border: "1px solid var(--border)",
+              color: "var(--fg-muted)",
+              fontSize: "12px",
+              cursor: "pointer",
+              padding: "4px 8px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            Copy
+          </button>
+        </div>
+      ) : (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            flexWrap: "wrap",
+          }}
+        >
+          <button
+            className="btn btn-primary"
+            disabled={busy}
+            onClick={load}
+            style={{ fontSize: "12px", whiteSpace: "nowrap" }}
+          >
+            {busy ? "..." : "Get my flag"}
+          </button>
+          {message && (
+            <span
+              style={{
+                fontSize: "12px",
+                color: "var(--fg-muted)",
+                fontFamily: "var(--font-mono)",
+              }}
+            >
+              {message}
+            </span>
+          )}
+        </div>
+      )}
+      {isDynamic && !flag && (
+        <div
+          style={{
+            marginTop: "8px",
+            fontSize: "12px",
+            color: "var(--fg-dim)",
+          }}
+        >
+          Your team&apos;s flag is created when the instance starts.
+        </div>
       )}
     </div>
   );
@@ -620,6 +751,14 @@ export default function ChallengeView({
             ))}
           </div>
         </div>
+      )}
+
+      {/* Per-team flag (FIX-1.1): shown when the challenge uses team flags */}
+      {challenge.dynamicFlags && hasTeam && (
+        <TeamFlagPanel
+          challengeId={challenge.id}
+          isDynamic={Boolean(challenge.isDynamic)}
+        />
       )}
 
       {/* Flag submission */}

@@ -8,6 +8,7 @@ import { useSortableTable } from "@/hooks/useSortableTable";
 
 export interface ChallengeContainerConfig {
   dockerfile: string;
+  flagContent: string | null;
   ttlMinutes: number | null;
   buildState: "QUEUED" | "BUILDING" | "READY" | "FAILED" | string;
   buildId: string | null;
@@ -37,6 +38,8 @@ export interface Challenge {
   difficulty: string;
   isActive: boolean;
   isLocked: boolean;
+  dynamicFlags: boolean;
+  multipleFlags?: boolean;
   containerConfig?: ChallengeContainerConfig | null;
   files?: ChallengeFileInfo[];
   _count: { submissions: number };
@@ -58,6 +61,8 @@ export interface ChallengeForm {
   hints: ChallengeHint[];
   mode: "static" | "dynamic";
   dockerfile: string;
+  dynamicFlags: boolean;
+  flagContent: string;
 }
 
 export interface BuildStatus {
@@ -94,6 +99,16 @@ interface ChallengesManagementProps {
   onSaveTtl: (
     challengeId: string,
     ttlMinutes: number | null,
+  ) => Promise<string | null>;
+  onToggleDynamicFlags: (
+    challengeId: string,
+    dynamicFlags: boolean,
+  ) => Promise<void>;
+  dynamicFlagsBusyId: string | null;
+  flagContentBusyId: string | null;
+  onSaveFlagContent: (
+    challengeId: string,
+    flagContent: string | null,
   ) => Promise<string | null>;
 }
 
@@ -214,12 +229,15 @@ function DockerfilePanel({
   challenge,
   busy,
   ttlBusy,
+  flagContentBusy,
   onRebuild,
   onSaveTtl,
+  onSaveFlagContent,
 }: {
   challenge: Challenge;
   busy: boolean;
   ttlBusy: boolean;
+  flagContentBusy: boolean;
   onRebuild: (
     challengeId: string,
     dockerfile: string,
@@ -228,9 +246,14 @@ function DockerfilePanel({
     challengeId: string,
     ttlMinutes: number | null,
   ) => Promise<string | null>;
+  onSaveFlagContent: (
+    challengeId: string,
+    flagContent: string | null,
+  ) => Promise<string | null>;
 }) {
   const config = challenge.containerConfig!;
   const [draft, setDraft] = useState(config.dockerfile);
+  const [contentDraft, setContentDraft] = useState(config.flagContent ?? "");
   const [ttlDraft, setTtlDraft] = useState(
     config.ttlMinutes == null ? "" : String(config.ttlMinutes),
   );
@@ -238,6 +261,8 @@ function DockerfilePanel({
   const [buildError, setBuildError] = useState(false);
   const [ttlMessage, setTtlMessage] = useState("");
   const [ttlError, setTtlError] = useState(false);
+  const [contentMessage, setContentMessage] = useState("");
+  const [contentError, setContentError] = useState(false);
   const rebuilding = config.pendingState === "BUILDING";
   const initialBuildRunning =
     config.buildState === "QUEUED" || config.buildState === "BUILDING";
@@ -420,6 +445,100 @@ function DockerfilePanel({
           {ttlMessage}
         </p>
       </div>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "end",
+          gap: 12,
+          margin: "16px 0",
+        }}
+      >
+        <label style={{ fontSize: 14 }}>
+          Flag content
+          <input
+            className="form-input"
+            type="text"
+            placeholder="none"
+            value={contentDraft}
+            disabled={flagContentBusy}
+            onChange={(e) => {
+              setContentDraft(e.target.value);
+              setContentMessage("");
+            }}
+            style={{
+              display: "block",
+              width: 200,
+              maxWidth: "100%",
+              minHeight: 42,
+              fontSize: 16,
+              marginTop: 8,
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="btn"
+          disabled={flagContentBusy}
+          style={{ minHeight: 42, padding: "10px 16px" }}
+          onClick={async () => {
+            const value =
+              contentDraft.trim() === "" ? null : contentDraft.trim();
+            if (value !== null && !/^[a-zA-Z0-9_-]+$/.test(value)) {
+              setContentError(true);
+              setContentMessage(
+                "Only letters, digits, - and _ are allowed, or leave empty.",
+              );
+              return;
+            }
+            setContentMessage("Saving…");
+            setContentError(false);
+            try {
+              const error = await onSaveFlagContent(challenge.id, value);
+              setContentError(!!error);
+              setContentMessage(
+                error ||
+                  "Saved. Applies to flags not yet issued; flags already given to teams stay unchanged.",
+              );
+            } catch {
+              setContentError(true);
+              setContentMessage("Could not save flag content. Please retry.");
+            }
+          }}
+        >
+          {flagContentBusy ? "Saving…" : "Save content"}
+        </button>
+        <p
+          style={{
+            width: "100%",
+            margin: 0,
+            fontSize: 12,
+            color: "var(--fg-dim)",
+          }}
+        >
+          Saved content: {config.flagContent ?? "none"}. With per-team flags the
+          generated flag is{" "}
+          <span style={{ fontFamily: "var(--font-mono)" }}>
+            {"{prefix}{content-random}"}
+          </span>
+          ; without it, every team shares{" "}
+          <span style={{ fontFamily: "var(--font-mono)" }}>
+            {"{prefix}{content}"}
+          </span>
+          .
+        </p>
+        <p
+          role="status"
+          style={{
+            width: "100%",
+            margin: 0,
+            fontSize: 13,
+            color: contentError ? "var(--danger)" : "var(--success)",
+          }}
+        >
+          {contentMessage}
+        </p>
+      </div>
       <textarea
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -599,10 +718,15 @@ export default function ChallengesManagement({
   onStopTest,
   onRebuild,
   onSaveTtl,
+  onToggleDynamicFlags,
+  dynamicFlagsBusyId,
+  flagContentBusyId,
+  onSaveFlagContent,
 }: ChallengesManagementProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [flagPrefix, setFlagPrefix] = useState("flag");
   const [dynamicFlagHelp, setDynamicFlagHelp] = useState(false);
+  const [teamFlagHelp, setTeamFlagHelp] = useState(false);
 
   useEffect(() => {
     fetch("/api/game", { cache: "no-store" })
@@ -669,6 +793,66 @@ export default function ChallengesManagement({
             </div>
             <div
               style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                marginBottom: "10px",
+              }}
+            >
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 13,
+                  color: "var(--fg-muted)",
+                  cursor: "pointer",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.dynamicFlags}
+                  onChange={(e) =>
+                    onFormChange({ ...form, dynamicFlags: e.target.checked })
+                  }
+                />
+                Flag por equipo
+              </label>
+              <FlagHelpTooltip
+                open={teamFlagHelp}
+                onToggle={() => setTeamFlagHelp((v) => !v)}
+                ariaLabel="Como funciona la flag por equipo"
+                text={
+                  form.mode === "dynamic" ? (
+                    <>
+                      Cada equipo recibe su propia flag al arrancar la
+                      instancia, con el formato{" "}
+                      <span style={{ fontFamily: "var(--font-mono)" }}>
+                        {`${flagPrefix}{contenido-aleatorio}`}
+                      </span>
+                      . El contenido se define en la seccion Flag content del
+                      contenedor. La flag es unica de ese equipo: una flag
+                      robada de otro equipo no puntua.
+                    </>
+                  ) : (
+                    <>
+                      Con el toggle activado, el sistema genera una flag unica
+                      por equipo con el formato{" "}
+                      <span style={{ fontFamily: "var(--font-mono)" }}>
+                        {`${flagPrefix}{contenido-aleatorio}`}
+                      </span>
+                      , donde el contenido es el texto que escribas en Flag
+                      (solo letras, numeros, - y _). El equipo la ve en la
+                      pagina del reto y solo esa flag puntua para ese equipo.
+                      Con el toggle apagado, todos comparten la flag exacta que
+                      escribas aqui.
+                    </>
+                  )
+                }
+              />
+            </div>
+            <div
+              style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
                 gap: "10px",
@@ -704,7 +888,11 @@ export default function ChallengesManagement({
                       fontSize: "12px",
                     }}
                   >
-                    <span>{`${flagPrefix}{...}`}</span>
+                    <span>
+                      {form.dynamicFlags
+                        ? `${flagPrefix}{contenido-aleatorio}`
+                        : `${flagPrefix}{aleatorio}`}
+                    </span>
                     <FlagHelpTooltip
                       open={dynamicFlagHelp}
                       onToggle={() => setDynamicFlagHelp((v) => !v)}
@@ -715,7 +903,9 @@ export default function ChallengesManagement({
                           La flag no se escribe aqui: el sistema la genera al
                           primer arranque de cada equipo con el formato{" "}
                           <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {`${flagPrefix}{team-id-aleatorio}`}
+                            {form.dynamicFlags
+                              ? `${flagPrefix}{contenido-aleatorio}`
+                              : `${flagPrefix}{aleatorio}`}
                           </span>
                           . El prefijo es arbitrario y se configura en Game
                           Configuration; el participante la descubre dentro del
@@ -724,18 +914,56 @@ export default function ChallengesManagement({
                       }
                     />
                   </div>
+                  {form.dynamicFlags && (
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={form.flagContent}
+                      onChange={(e) =>
+                        onFormChange({ ...form, flagContent: e.target.value })
+                      }
+                      placeholder="Flag content (opcional)"
+                      pattern="[a-zA-Z0-9_-]+"
+                      style={{ fontSize: 12 }}
+                    />
+                  )}
                 </div>
               ) : (
-                <input
-                  type="text"
-                  className="form-input"
-                  value={form.flag}
-                  onChange={(e) =>
-                    onFormChange({ ...form, flag: e.target.value })
-                  }
-                  placeholder={`${flagPrefix}{la-flag-del-reto}`}
-                  required
-                />
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 4,
+                    justifyContent: "center",
+                  }}
+                >
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={form.flag}
+                    onChange={(e) =>
+                      onFormChange({ ...form, flag: e.target.value })
+                    }
+                    placeholder={
+                      form.dynamicFlags
+                        ? "contenido (letras, numeros, - _)"
+                        : `${flagPrefix}{la-flag-del-reto}`
+                    }
+                    pattern={form.dynamicFlags ? "[a-zA-Z0-9_-]+" : undefined}
+                    required
+                  />
+                  {form.dynamicFlags && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        color: "var(--fg-dim)",
+                        fontFamily: "var(--font-mono)",
+                      }}
+                    >
+                      {`${flagPrefix}{${form.flag || "contenido"}-aleatorio}`}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
             <textarea
@@ -1057,7 +1285,24 @@ export default function ChallengesManagement({
           {sortedData.map((c) => (
             <Fragment key={c.id}>
               <tr>
-                <td style={{ fontWeight: 500 }}>{c.title}</td>
+                <td style={{ fontWeight: 500 }}>
+                  {c.title}
+                  {c.dynamicFlags && (
+                    <span
+                      title="Una flag unica por equipo"
+                      style={{
+                        marginLeft: "8px",
+                        fontSize: "11px",
+                        fontFamily: "var(--font-mono)",
+                        color: "var(--accent)",
+                        border: "1px solid var(--accent)",
+                        padding: "1px 6px",
+                      }}
+                    >
+                      flags por equipo
+                    </span>
+                  )}
+                </td>
                 <td>{c.category}</td>
                 <td style={{ textAlign: "right" }}>{c.points}</td>
                 <td>{c.difficulty}</td>
@@ -1123,6 +1368,31 @@ export default function ChallengesManagement({
                 </td>
                 <td style={{ textAlign: "right" }}>
                   <button
+                    onClick={() => onToggleDynamicFlags(c.id, !c.dynamicFlags)}
+                    disabled={dynamicFlagsBusyId === c.id}
+                    title={
+                      c.dynamicFlags
+                        ? "Todos los equipos comparten una unica flag"
+                        : "Cada equipo recibe su propia flag"
+                    }
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: c.dynamicFlags ? "var(--accent)" : "var(--fg-dim)",
+                      cursor:
+                        dynamicFlagsBusyId === c.id ? "default" : "pointer",
+                      fontSize: "12px",
+                      fontFamily: "var(--font-mono)",
+                      marginRight: "8px",
+                    }}
+                  >
+                    {dynamicFlagsBusyId === c.id
+                      ? "team flags…"
+                      : c.dynamicFlags
+                        ? "team flags: on"
+                        : "team flags: off"}
+                  </button>
+                  <button
                     onClick={() => onToggleChallenge(c.id, c.isActive)}
                     style={{
                       background: "transparent",
@@ -1162,8 +1432,10 @@ export default function ChallengesManagement({
                       challenge={c}
                       busy={rebuildBusyId === c.id}
                       ttlBusy={ttlBusyId === c.id}
+                      flagContentBusy={flagContentBusyId === c.id}
                       onRebuild={onRebuild}
                       onSaveTtl={onSaveTtl}
+                      onSaveFlagContent={onSaveFlagContent}
                     />
                     <ChallengeFilesPanel
                       challenge={c}
