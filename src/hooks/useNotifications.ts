@@ -8,6 +8,10 @@ import {
   NOTIFICATION_POLL_INTERVAL_MS,
 } from "@/lib/notifications";
 
+// Announcements already shown since the page loaded. Module level on purpose:
+// the hook is mounted again every time the terminal is.
+const shownAnnouncements = new Set<string>();
+
 interface UseNotificationsReturn {
   notifications: Notification[];
   dismissNotification: (id: string) => void;
@@ -20,7 +24,7 @@ export function useNotifications(): UseNotificationsReturn {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const dismissedRef = useRef<Set<string>>(new Set());
-  const lastAnnouncementIdsRef = useRef<Set<string>>(new Set());
+  const mountedRef = useRef(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const dismissNotification = useCallback((id: string) => {
@@ -41,6 +45,8 @@ export function useNotifications(): UseNotificationsReturn {
         gameRes.json(),
         announcementsRes.json(),
       ]);
+      // Left meanwhile: do not mark as shown what nobody saw.
+      if (!mountedRef.current) return;
 
       const gameConfig = gameData.gameConfig;
       const announcements = announcementsData.announcements || [];
@@ -91,10 +97,7 @@ export function useNotifications(): UseNotificationsReturn {
       // Check announcements
       for (const announcement of announcements) {
         const id = `announcement-${announcement.id}`;
-        if (
-          !lastAnnouncementIdsRef.current.has(id) &&
-          !dismissedRef.current.has(id)
-        ) {
+        if (!shownAnnouncements.has(id) && !dismissedRef.current.has(id)) {
           newNotifications.push({
             id,
             type: "announcement",
@@ -106,7 +109,7 @@ export function useNotifications(): UseNotificationsReturn {
             autoHideDelay: 10_000,
             announcementId: announcement.id,
           });
-          lastAnnouncementIdsRef.current.add(id);
+          shownAnnouncements.add(id);
         }
       }
 
@@ -136,6 +139,7 @@ export function useNotifications(): UseNotificationsReturn {
   }, [isAdmin, isLoading]);
 
   useEffect(() => {
+    mountedRef.current = true;
     // Initial fetch
     fetchNotifications();
 
@@ -146,6 +150,7 @@ export function useNotifications(): UseNotificationsReturn {
     );
 
     return () => {
+      mountedRef.current = false;
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }

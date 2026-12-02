@@ -91,7 +91,7 @@ export default function TerminalWindow({
         {!isMinimized && (
           <>
             <div className="window-body">
-              {!blocked && <Sidebar session={session} />}
+              {!blocked && liveSession?.user && <Sidebar session={session} />}
               <div className="main-panel">
                 <div className="main-content">
                   {blocked ? <EventPauseScreen /> : children}

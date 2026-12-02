@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import RecaptchaWidget from "@/components/auth/RecaptchaWidget";
+import BackHome from "@/components/ui/BackHome";
+import { authMessage } from "@/lib/auth-messages";
 
 export default function SignUp() {
   const router = useRouter();
@@ -40,18 +42,18 @@ export default function SignUp() {
       e.preventDefault();
 
       if (password !== confirmPassword) {
-        toast.error("Passwords do not match");
+        toast.error("Las contraseñas no coinciden");
         return;
       }
 
       if (password.length < 6) {
-        toast.error("Password must be at least 6 characters");
+        toast.error("La contraseña debe tener al menos 6 caracteres");
         return;
       }
 
       const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
       if (siteKey && !recaptchaToken) {
-        toast.error("Please complete the captcha verification");
+        toast.error("Completa la verificación de seguridad");
         setRecaptchaError(true);
         return;
       }
@@ -68,7 +70,9 @@ export default function SignUp() {
         const data = await res.json();
 
         if (!res.ok) {
-          toast.error(data.error || "Registration failed");
+          toast.error(
+            authMessage(data.error || "No se pudo completar el registro"),
+          );
           // If captcha was the issue or registration failed, reset captcha
           if (data.error?.toLowerCase().includes("captcha")) {
             resetRecaptcha();
@@ -76,10 +80,10 @@ export default function SignUp() {
           return;
         }
 
-        toast.success("Account created! Please sign in.");
+        toast.success("Cuenta creada. Ya puedes iniciar sesión.");
         router.push("/auth/signin");
       } catch {
-        toast.error("An error occurred");
+        toast.error("Ocurrió un error. Prueba de nuevo.");
       } finally {
         setLoading(false);
       }
@@ -97,6 +101,7 @@ export default function SignUp() {
 
   return (
     <div style={{ maxWidth: "400px", margin: "0 auto", paddingTop: "48px" }}>
+      <BackHome />
       <h1
         style={{
           fontSize: "24px",
@@ -105,7 +110,7 @@ export default function SignUp() {
           letterSpacing: "0.5px",
         }}
       >
-        Register
+        Registrarse
       </h1>
       <p
         style={{
@@ -114,7 +119,7 @@ export default function SignUp() {
           marginBottom: "32px",
         }}
       >
-        Create an account to participate in challenges.
+        Crea una cuenta para participar en los retos.
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -151,7 +156,7 @@ export default function SignUp() {
               display: "block",
             }}
           >
-            Unique identifier. Max 32 characters.
+            Identificador único, de 3 a 32 caracteres.
           </span>
         </div>
 
@@ -167,7 +172,7 @@ export default function SignUp() {
               letterSpacing: "1px",
             }}
           >
-            Display Name
+            Nombre visible
           </label>
           <input
             id="signup-name"
@@ -175,7 +180,7 @@ export default function SignUp() {
             className="form-input"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="John Doe"
+            placeholder="Tu nombre"
             required
             maxLength={48}
           />
@@ -193,7 +198,7 @@ export default function SignUp() {
               letterSpacing: "1px",
             }}
           >
-            Password
+            Contraseña
           </label>
           <input
             id="signup-password"
@@ -220,7 +225,7 @@ export default function SignUp() {
               letterSpacing: "1px",
             }}
           >
-            Confirm Password
+            Confirmar contraseña
           </label>
           <input
             id="signup-confirm"
@@ -245,7 +250,7 @@ export default function SignUp() {
               letterSpacing: "1px",
             }}
           >
-            Security Verification
+            Verificación de seguridad
           </label>
           <RecaptchaWidget
             onVerify={handleRecaptchaVerify}
@@ -261,7 +266,7 @@ export default function SignUp() {
                 marginTop: "8px",
               }}
             >
-              Captcha verification failed. Please try again.
+              Falló la verificación. Prueba de nuevo.
             </p>
           )}
         </div>
@@ -272,7 +277,7 @@ export default function SignUp() {
           disabled={loading}
           style={{ width: "100%", marginBottom: "16px" }}
         >
-          {loading ? "Creating account..." : "Create Account"}
+          {loading ? "Creando cuenta..." : "Crear cuenta"}
         </button>
       </form>
 
@@ -283,9 +288,9 @@ export default function SignUp() {
           textAlign: "center",
         }}
       >
-        Already have an account?{" "}
+        ¿Ya tienes cuenta?{" "}
         <Link href="/auth/signin" style={{ color: "var(--fg-muted)" }}>
-          Sign In
+          Iniciar sesión
         </Link>
       </p>
     </div>

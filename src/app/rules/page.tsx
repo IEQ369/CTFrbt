@@ -1,4 +1,11 @@
-import { redirect } from "next/navigation";
+import BackHome from "@/components/ui/BackHome";
+import { RulesView } from "@/components/views/RulesView";
+
 export default function Rules() {
-  redirect("/auth/signin");
+  return (
+    <>
+      <BackHome />
+      <RulesView />
+    </>
+  );
 }

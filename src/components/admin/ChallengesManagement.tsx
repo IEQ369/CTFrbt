@@ -1225,7 +1225,7 @@ export default function ChallengesManagement({
               Status{getSortIndicator("status")}
             </th>
             <th>Container</th>
-            <th style={{ textAlign: "right" }}>Actions</th>
+            <th style={{ textAlign: "right", width: "220px" }}>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -1313,65 +1313,51 @@ export default function ChallengesManagement({
                     </span>
                   )}
                 </td>
-                <td style={{ textAlign: "right" }}>
-                  {(c.containerConfig || c.dynamicFlags) && (
+                <td>
+                  <div className="row-actions">
+                    {(c.containerConfig || c.dynamicFlags) && (
+                      <button
+                        onClick={() =>
+                          onToggleDynamicFlags(c.id, !c.dynamicFlags)
+                        }
+                        disabled={dynamicFlagsBusyId === c.id}
+                        title={
+                          c.dynamicFlags
+                            ? "Todos los equipos comparten una unica flag"
+                            : "Cada equipo recibe su propia flag"
+                        }
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          color: c.dynamicFlags
+                            ? "var(--accent)"
+                            : "var(--fg-dim)",
+                          cursor:
+                            dynamicFlagsBusyId === c.id ? "default" : "pointer",
+                          fontSize: "12px",
+                          fontFamily: "var(--font-mono)",
+                        }}
+                      >
+                        {dynamicFlagsBusyId === c.id
+                          ? "team flags…"
+                          : c.dynamicFlags
+                            ? "team flags: on"
+                            : "team flags: off"}
+                      </button>
+                    )}
                     <button
-                      onClick={() =>
-                        onToggleDynamicFlags(c.id, !c.dynamicFlags)
-                      }
-                      disabled={dynamicFlagsBusyId === c.id}
-                      title={
-                        c.dynamicFlags
-                          ? "Todos los equipos comparten una unica flag"
-                          : "Cada equipo recibe su propia flag"
-                      }
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        color: c.dynamicFlags
-                          ? "var(--accent)"
-                          : "var(--fg-dim)",
-                        cursor:
-                          dynamicFlagsBusyId === c.id ? "default" : "pointer",
-                        fontSize: "12px",
-                        fontFamily: "var(--font-mono)",
-                        marginRight: "8px",
-                      }}
+                      className="btn btn-sm"
+                      onClick={() => onToggleChallenge(c.id, c.isActive)}
                     >
-                      {dynamicFlagsBusyId === c.id
-                        ? "team flags…"
-                        : c.dynamicFlags
-                          ? "team flags: on"
-                          : "team flags: off"}
+                      {c.isActive ? "desactivar" : "activar"}
                     </button>
-                  )}
-                  <button
-                    onClick={() => onToggleChallenge(c.id, c.isActive)}
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: "var(--fg-muted)",
-                      cursor: "pointer",
-                      fontSize: "12px",
-                      fontFamily: "var(--font-mono)",
-                      marginRight: "8px",
-                    }}
-                  >
-                    {c.isActive ? "disable" : "enable"}
-                  </button>
-                  <button
-                    onClick={() => onDeleteChallenge(c.id, c.title)}
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: "var(--danger)",
-                      cursor: "pointer",
-                      fontSize: "12px",
-                      fontFamily: "var(--font-mono)",
-                    }}
-                  >
-                    delete
-                  </button>
+                    <button
+                      className="btn btn-sm btn-danger"
+                      onClick={() => onDeleteChallenge(c.id, c.title)}
+                    >
+                      eliminar
+                    </button>
+                  </div>
                 </td>
               </tr>
               {c.containerConfig && expandedId === c.id && (

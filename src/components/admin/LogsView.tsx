@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
 import LoadingSpinner from "../ui/LoadingSpinner";
 import { useSortableTable } from "@/hooks/useSortableTable";
+import { logColor } from "@/lib/admin-view";
 
 interface ActivityLog {
   id: string;
@@ -80,21 +81,30 @@ export default function LogsView() {
       <table className="table">
         <thead>
           <tr>
-            <th {...getThProps("type")}>Type{getSortIndicator("type")}</th>
+            <th {...getThProps("time", { width: "185px" })}>
+              Time{getSortIndicator("time")}
+            </th>
+            <th {...getThProps("type", { width: "220px" })}>
+              Type{getSortIndicator("type")}
+            </th>
             <th {...getThProps("description")}>
               Description{getSortIndicator("description")}
             </th>
-            <th {...getThProps("team")}>Team{getSortIndicator("team")}</th>
-            <th {...getThProps("time")}>Time{getSortIndicator("time")}</th>
+            <th {...getThProps("team", { width: "180px" })}>
+              Team{getSortIndicator("team")}
+            </th>
           </tr>
         </thead>
         <tbody>
           {sortedData.map((log) => (
             <tr key={log.id}>
-              <td style={{ fontSize: "12px" }}>{log.type}</td>
-              <td style={{ fontSize: "12px", color: "var(--fg-muted)" }}>
-                {log.description}
+              <td className="cell-time">
+                {new Date(log.createdAt).toLocaleString()}
               </td>
+              <td style={{ fontSize: "12px", color: logColor(log.type) }}>
+                {log.type}
+              </td>
+              <td style={{ fontSize: "13px" }}>{log.description}</td>
               <td>
                 {log.team ? (
                   <span style={{ color: log.team.color || "#8a2be2" }}>
@@ -103,9 +113,6 @@ export default function LogsView() {
                 ) : (
                   <span style={{ color: "var(--fg-dim)" }}>—</span>
                 )}
-              </td>
-              <td style={{ fontSize: "11px", color: "var(--fg-dim)" }}>
-                {new Date(log.createdAt).toLocaleString()}
               </td>
             </tr>
           ))}

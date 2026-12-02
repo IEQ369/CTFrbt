@@ -160,7 +160,7 @@ export default function TeamsView({ onTeamUpdated }: TeamsViewProps) {
             <th {...getThProps("created")}>
               Created{getSortIndicator("created")}
             </th>
-            <th style={{ textAlign: "right" }}>Actions</th>
+            <th style={{ textAlign: "right", width: "190px" }}>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -188,34 +188,21 @@ export default function TeamsView({ onTeamUpdated }: TeamsViewProps) {
               <td style={{ fontSize: "12px", color: "var(--fg-dim)" }}>
                 {new Date(team.createdAt).toLocaleDateString()}
               </td>
-              <td style={{ textAlign: "right" }}>
-                <button
-                  onClick={() => handleEditTeam(team)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    color: "var(--fg-muted)",
-                    cursor: "pointer",
-                    fontSize: "12px",
-                    fontFamily: "var(--font-mono)",
-                    marginRight: "8px",
-                  }}
-                >
-                  edit
-                </button>
-                <button
-                  onClick={() => deleteTeam(team.id, team.name)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    color: "var(--danger)",
-                    cursor: "pointer",
-                    fontSize: "12px",
-                    fontFamily: "var(--font-mono)",
-                  }}
-                >
-                  delete
-                </button>
+              <td>
+                <div className="row-actions">
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => handleEditTeam(team)}
+                  >
+                    editar
+                  </button>
+                  <button
+                    className="btn btn-sm btn-danger"
+                    onClick={() => deleteTeam(team.id, team.name)}
+                  >
+                    eliminar
+                  </button>
+                </div>
               </td>
             </tr>
           ))}
