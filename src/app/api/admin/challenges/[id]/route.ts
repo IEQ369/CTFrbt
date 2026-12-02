@@ -93,7 +93,7 @@ export async function PUT(
       }
       if (existing.containerConfig == null) {
         const effectiveFlag = flag !== undefined ? flag : existing.flag;
-        if (!effectiveFlag || !isFlagContent(effectiveFlag)) {
+        if (effectiveFlag && !isFlagContent(effectiveFlag)) {
           return NextResponse.json(
             {
               error:

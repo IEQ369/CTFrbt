@@ -45,6 +45,7 @@ interface ChallengeCreateInput {
   flag?: string;
   multipleFlags?: boolean;
   dynamicFlags?: boolean;
+  flagContent?: string | null;
   category?: string;
   difficulty?: string;
   isActive?: boolean;
@@ -85,6 +86,7 @@ export async function POST(request: Request) {
         difficulty: field("difficulty"),
         link: field("link"),
         dynamicFlags: form.get("dynamicFlags") === "true",
+        flagContent: field("flagContent"),
       };
       uploads = (form.getAll("file") as Array<File | string>).filter(
         (f): f is File => f instanceof File,
@@ -127,6 +129,7 @@ export async function POST(request: Request) {
       flag,
       multipleFlags,
       dynamicFlags,
+      flagContent,
       category,
       difficulty,
       isActive,
@@ -186,6 +189,16 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      body.flagContent != null &&
+      (typeof body.flagContent !== "string" || !isFlagContent(body.flagContent))
+    ) {
+      return NextResponse.json(
+        { error: "flagContent must be letters, digits, - and _" },
+        { status: 400 },
+      );
+    }
+
     if (dynamicFlags) {
       if (multipleFlags) {
         return NextResponse.json(
@@ -193,7 +206,7 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
-      if (!flag || !isFlagContent(flag)) {
+      if (flag && !isFlagContent(flag)) {
         return NextResponse.json(
           {
             error:
