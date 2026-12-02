@@ -787,6 +787,8 @@ export default function ChallengesManagement({
                   onFormChange({
                     ...form,
                     mode: e.target.value === "dynamic" ? "dynamic" : "static",
+                    dynamicFlags:
+                      e.target.value === "dynamic" ? form.dynamicFlags : false,
                   })
                 }
                 style={{ maxWidth: "320px" }}
@@ -852,76 +854,62 @@ export default function ChallengesManagement({
                   >
                     {`${flagPrefix}{${flagHint}}`}
                   </span>
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      fontSize: 12,
-                      color: "var(--fg-muted)",
-                      cursor: "pointer",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={form.dynamicFlags}
-                      onChange={(e) =>
-                        onFormChange({
-                          ...form,
-                          dynamicFlags: e.target.checked,
-                        })
-                      }
-                    />
-                    Flag por equipo
-                  </label>
-                  <FlagHelpTooltip
-                    open={teamFlagHelp}
-                    onToggle={() => setTeamFlagHelp((v) => !v)}
-                    align="right"
-                    ariaLabel="Como funciona la flag por equipo"
-                    text={
-                      form.mode === "dynamic" ? (
-                        <>
-                          Con el toggle activado, cada equipo recibe su propia
-                          flag al arrancar la instancia, con el formato{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {`${flagPrefix}{flag-content-<random-key>}`}
-                          </span>
-                          , donde el contenido es lo que escribas en el campo
-                          (opcional: si lo dejas vacio la flag es solo{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {`${flagPrefix}{<random-key>}`}
-                          </span>
-                          ). La flag es unica de ese equipo: una flag robada de
-                          otro equipo no puntua. Con el toggle apagado, todos
-                          los equipos comparten una unica flag global con el
-                          formato{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {`${flagPrefix}{flag-content}`}
-                          </span>{" "}
-                          (el contenido es obligatorio).
-                        </>
-                      ) : (
-                        <>
-                          Con el toggle activado, el sistema genera una flag
-                          unica por equipo con el formato{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {`${flagPrefix}{flag-content-<random-key>}`}
-                          </span>
-                          , donde el contenido es lo que escribas en el campo
-                          (opcional: si lo dejas vacio la flag es solo{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {`${flagPrefix}{<random-key>}`}
-                          </span>
-                          ). El equipo la ve en la pagina del reto y solo esa
-                          flag puntua para ese equipo. Con el toggle apagado,
-                          todos comparten la flag exacta que escribas aqui
-                          (obligatoria).
-                        </>
-                      )
-                    }
-                  />
+                  {form.mode === "dynamic" && (
+                    <>
+                      <label
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 12,
+                          color: "var(--fg-muted)",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={form.dynamicFlags}
+                          onChange={(e) =>
+                            onFormChange({
+                              ...form,
+                              dynamicFlags: e.target.checked,
+                            })
+                          }
+                        />
+                        Flag por equipo
+                      </label>
+                      <FlagHelpTooltip
+                        open={teamFlagHelp}
+                        onToggle={() => setTeamFlagHelp((v) => !v)}
+                        align="right"
+                        ariaLabel="Como funciona la flag por equipo"
+                        text={
+                          <>
+                            Con el toggle activado, cada equipo recibe su propia
+                            flag al arrancar la instancia, con el formato{" "}
+                            <span style={{ fontFamily: "var(--font-mono)" }}>
+                              {`${flagPrefix}{flag-content-<random-key>}`}
+                            </span>
+                            , donde el contenido es lo que escribas en el campo
+                            (opcional: si lo dejas vacio la flag es solo{" "}
+                            <span style={{ fontFamily: "var(--font-mono)" }}>
+                              {`${flagPrefix}{<random-key>}`}
+                            </span>
+                            ). La flag es unica de ese equipo: una flag robada
+                            de otro equipo no puntua. Solo se entrega dentro de
+                            la instancia, nunca en la plataforma. Con el toggle
+                            apagado, todos los equipos comparten una unica flag
+                            global con el formato{" "}
+                            <span style={{ fontFamily: "var(--font-mono)" }}>
+                              {`${flagPrefix}{flag-content}`}
+                            </span>{" "}
+                            (el contenido es obligatorio).
+                          </>
+                        }
+                      />
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -1326,31 +1314,37 @@ export default function ChallengesManagement({
                   )}
                 </td>
                 <td style={{ textAlign: "right" }}>
-                  <button
-                    onClick={() => onToggleDynamicFlags(c.id, !c.dynamicFlags)}
-                    disabled={dynamicFlagsBusyId === c.id}
-                    title={
-                      c.dynamicFlags
-                        ? "Todos los equipos comparten una unica flag"
-                        : "Cada equipo recibe su propia flag"
-                    }
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: c.dynamicFlags ? "var(--accent)" : "var(--fg-dim)",
-                      cursor:
-                        dynamicFlagsBusyId === c.id ? "default" : "pointer",
-                      fontSize: "12px",
-                      fontFamily: "var(--font-mono)",
-                      marginRight: "8px",
-                    }}
-                  >
-                    {dynamicFlagsBusyId === c.id
-                      ? "team flags…"
-                      : c.dynamicFlags
-                        ? "team flags: on"
-                        : "team flags: off"}
-                  </button>
+                  {(c.containerConfig || c.dynamicFlags) && (
+                    <button
+                      onClick={() =>
+                        onToggleDynamicFlags(c.id, !c.dynamicFlags)
+                      }
+                      disabled={dynamicFlagsBusyId === c.id}
+                      title={
+                        c.dynamicFlags
+                          ? "Todos los equipos comparten una unica flag"
+                          : "Cada equipo recibe su propia flag"
+                      }
+                      style={{
+                        background: "transparent",
+                        border: "none",
+                        color: c.dynamicFlags
+                          ? "var(--accent)"
+                          : "var(--fg-dim)",
+                        cursor:
+                          dynamicFlagsBusyId === c.id ? "default" : "pointer",
+                        fontSize: "12px",
+                        fontFamily: "var(--font-mono)",
+                        marginRight: "8px",
+                      }}
+                    >
+                      {dynamicFlagsBusyId === c.id
+                        ? "team flags…"
+                        : c.dynamicFlags
+                          ? "team flags: on"
+                          : "team flags: off"}
+                    </button>
+                  )}
                   <button
                     onClick={() => onToggleChallenge(c.id, c.isActive)}
                     style={{

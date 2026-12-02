@@ -54,6 +54,7 @@ interface ChallengeCreateInput {
   solveExplanation?: string;
   flags?: Array<{ flag: string; points: number }>;
   hints?: Array<{ content: string; cost: number }>;
+  mode?: string;
 }
 
 // POST /api/admin/challenges — Create a new challenge
@@ -87,6 +88,7 @@ export async function POST(request: Request) {
         link: field("link"),
         dynamicFlags: form.get("dynamicFlags") === "true",
         flagContent: field("flagContent"),
+        mode: field("mode"),
       };
       uploads = (form.getAll("file") as Array<File | string>).filter(
         (f): f is File => f instanceof File,
@@ -130,6 +132,7 @@ export async function POST(request: Request) {
       multipleFlags,
       dynamicFlags,
       flagContent,
+      mode,
       category,
       difficulty,
       isActive,
@@ -203,6 +206,14 @@ export async function POST(request: Request) {
       if (multipleFlags) {
         return NextResponse.json(
           { error: "dynamicFlags cannot be used with multipleFlags" },
+          { status: 400 },
+        );
+      }
+      if (mode !== "dynamic") {
+        return NextResponse.json(
+          {
+            error: "dynamicFlags is only available on dynamic challenges",
+          },
           { status: 400 },
         );
       }

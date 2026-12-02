@@ -228,7 +228,6 @@ export async function GET() {
       isSolved: solvedIdSet.has(challenge.id),
       solveCount: solveCounts[challenge.id] ?? 0,
       multipleFlags: challenge.multipleFlags,
-      dynamicFlags: challenge.dynamicFlags,
       link: isLocked ? null : challenge.link,
       files: isLocked ? [] : challenge.files,
       // Dynamic-challenge data (#5): the instance panel only renders for

@@ -91,6 +91,18 @@ export async function PUT(
           { status: 400 },
         );
       }
+      if (
+        existing.containerConfig == null &&
+        dynamicFlags === true &&
+        !existing.dynamicFlags
+      ) {
+        return NextResponse.json(
+          {
+            error: "dynamicFlags is only available on dynamic challenges",
+          },
+          { status: 400 },
+        );
+      }
       if (existing.containerConfig == null) {
         const effectiveFlag = flag !== undefined ? flag : existing.flag;
         if (effectiveFlag && !isFlagContent(effectiveFlag)) {

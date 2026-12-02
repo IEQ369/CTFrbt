@@ -9,8 +9,8 @@ import {
   PATCH as patchContainer,
   PUT as putContainer,
 } from "@/app/api/admin/challenges/[id]/container/route";
-import { GET as getTeamFlag } from "@/app/api/challenges/[id]/flag/route";
 import { GET as listChallenges } from "@/app/api/challenges/route";
+import { issueTeamFlag } from "@/lib/team-flag";
 import {
   DELETE as stopInstance,
   POST as startInstance,
@@ -28,6 +28,12 @@ import {
 } from "../helpers/factories";
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
+
+const staticFlagChallenge = (c: { id: string; flag: string | null }) => ({
+  id: c.id,
+  flag: c.flag,
+  containerConfig: null,
+});
 
 const jsonReq = (url: string, method: string, body: unknown) =>
   new Request(`http://localhost${url}`, {
@@ -102,7 +108,26 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       points: 100,
       category: "web",
       difficulty: "easy",
+      mode: "dynamic",
     };
+
+    it("rejects the toggle on a static create", async () => {
+      mockSession(await createAdminUser());
+
+      const res = await createChallengeApi(
+        jsonReq("/api/admin/challenges", "POST", {
+          ...baseForm,
+          mode: "static",
+          flag: "web1",
+          dynamicFlags: true,
+        }),
+      );
+      expect(res.status).toBe(400);
+      const stored = await prisma.challenge.findFirst({
+        where: { title: "Toggled" },
+      });
+      expect(stored?.dynamicFlags).toBeFalsy();
+    });
 
     it("persists dynamicFlags on create", async () => {
       mockSession(await createAdminUser());
@@ -165,32 +190,40 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       expect(res.status).toBe(400);
     });
 
-    it("persists dynamicFlags on update and rejects toggling a legacy flag", async () => {
+    it("persists dynamicFlags on a dynamic update and rejects toggling a static", async () => {
       mockSession(await createAdminUser());
-      const clean = await createChallenge({ flag: "web2" });
+      const dynamic = await createChallenge({ flag: "web2" });
+      await prisma.containerConfig.create({
+        data: {
+          challengeId: dynamic.id,
+          dockerfile: "FROM alpine:3.20\nEXPOSE 80\n",
+          buildState: "READY",
+          imageDigest: "sha256:abc123",
+        },
+      });
       const legacy = await createChallenge({ flag: "flag{legacy}" });
 
       const ok = await updateChallengeApi(
-        jsonReq(`/api/admin/challenges/${clean.id}`, "PUT", {
+        jsonReq(`/api/admin/challenges/${dynamic.id}`, "PUT", {
           dynamicFlags: true,
         }),
-        params(clean.id),
+        params(dynamic.id),
       );
       expect(ok.status).toBe(200);
       expect(
-        (await prisma.challenge.findUnique({ where: { id: clean.id } }))
+        (await prisma.challenge.findUnique({ where: { id: dynamic.id } }))
           ?.dynamicFlags,
       ).toBe(true);
 
       const off = await updateChallengeApi(
-        jsonReq(`/api/admin/challenges/${clean.id}`, "PUT", {
+        jsonReq(`/api/admin/challenges/${dynamic.id}`, "PUT", {
           dynamicFlags: false,
         }),
-        params(clean.id),
+        params(dynamic.id),
       );
       expect(off.status).toBe(200);
       expect(
-        (await prisma.challenge.findUnique({ where: { id: clean.id } }))
+        (await prisma.challenge.findUnique({ where: { id: dynamic.id } }))
           ?.dynamicFlags,
       ).toBe(false);
 
@@ -207,7 +240,35 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       ).toBe(false);
     });
 
-    it("toggles on a static challenge with no flag (content-free)", async () => {
+    it("keeps a legacy static toggle on and allows turning it off", async () => {
+      mockSession(await createAdminUser());
+      const legacyOn = await createChallenge({
+        flag: "web3",
+        dynamicFlags: true,
+      });
+
+      const edit = await updateChallengeApi(
+        jsonReq(`/api/admin/challenges/${legacyOn.id}`, "PUT", {
+          title: "Renamed",
+        }),
+        params(legacyOn.id),
+      );
+      expect(edit.status).toBe(200);
+
+      const off = await updateChallengeApi(
+        jsonReq(`/api/admin/challenges/${legacyOn.id}`, "PUT", {
+          dynamicFlags: false,
+        }),
+        params(legacyOn.id),
+      );
+      expect(off.status).toBe(200);
+      expect(
+        (await prisma.challenge.findUnique({ where: { id: legacyOn.id } }))
+          ?.dynamicFlags,
+      ).toBe(false);
+    });
+
+    it("rejects toggling on a static challenge with no flag (content-free)", async () => {
       mockSession(await createAdminUser());
       const bare = await createChallenge({ flag: null });
 
@@ -217,11 +278,11 @@ describe("FIX-1.1 dynamic flags toggle", () => {
         }),
         params(bare.id),
       );
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(400);
       expect(
         (await prisma.challenge.findUnique({ where: { id: bare.id } }))
           ?.dynamicFlags,
-      ).toBe(true);
+      ).toBe(false);
     });
 
     it("persists flagContent on the container config and rejects bad charset", async () => {
@@ -322,7 +383,7 @@ describe("FIX-1.1 dynamic flags toggle", () => {
     });
   });
 
-  describe("GET /api/challenges/[id]/flag", () => {
+  describe("team flag issuance", () => {
     async function withPrefix() {
       await prisma.gameConfig.create({
         data: {
@@ -333,10 +394,7 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       });
     }
 
-    const flagReq = (challengeId: string) =>
-      new Request(`http://localhost/api/challenges/${challengeId}/flag`);
-
-    it("issues the team flag lazily on a static challenge", async () => {
+    it("issues the team flag once and persists it in TeamFlag", async () => {
       await withPrefix();
       const { user, team } = await createUserWithTeam();
       const challenge = await createChallenge({
@@ -345,76 +403,38 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       });
       mockSession(user);
 
-      const res = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
-      );
-      expect(res.status).toBe(200);
-      const { flag } = await res.json();
-      expect(flag).toMatch(/^scesinoel\{web1-[a-f0-9]{16}\}$/);
+      const row = await issueTeamFlag(staticFlagChallenge(challenge), team.id);
+      expect(row.flag).toMatch(/^scesinoel\{web1-[a-f0-9]{16}\}$/);
 
-      const row = await prisma.teamFlag.findUnique({
+      const stored = await prisma.teamFlag.findUnique({
         where: {
           challengeId_teamId: { challengeId: challenge.id, teamId: team.id },
         },
       });
-      expect(row?.flag).toBe(flag);
+      expect(stored?.flag).toBe(row.flag);
     });
 
-    it("returns the same flag on repeated calls (no rotation)", async () => {
+    it("returns the same flag on repeated issuance (no rotation)", async () => {
       await withPrefix();
-      const { user } = await createUserWithTeam();
+      const { user, team } = await createUserWithTeam();
       const challenge = await createChallenge({
         flag: "web1",
         dynamicFlags: true,
       });
       mockSession(user);
 
-      const first = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
+      const first = await issueTeamFlag(
+        staticFlagChallenge(challenge),
+        team.id,
       );
-      const second = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
+      const second = await issueTeamFlag(
+        staticFlagChallenge(challenge),
+        team.id,
       );
-      expect((await first.json()).flag).toBe((await second.json()).flag);
+      expect(second.flag).toBe(first.flag);
       expect(
         await prisma.teamFlag.count({ where: { challengeId: challenge.id } }),
       ).toBe(1);
-    });
-
-    it("returns 404 when the toggle is off", async () => {
-      await withPrefix();
-      const { user } = await createUserWithTeam();
-      const challenge = await createChallenge({ flag: "flag{plain}" });
-      mockSession(user);
-
-      const res = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
-      );
-      expect(res.status).toBe(404);
-    });
-
-    it("returns 403 while the challenge is locked", async () => {
-      await withPrefix();
-      const { user } = await createUserWithTeam();
-      const challenge = await createChallenge({
-        flag: "web1",
-        dynamicFlags: true,
-        isLocked: true,
-      });
-      mockSession(user);
-
-      const res = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
-      );
-      expect(res.status).toBe(403);
-      expect(
-        await prisma.teamFlag.count({ where: { challengeId: challenge.id } }),
-      ).toBe(0);
     });
   });
 
@@ -429,25 +449,21 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       });
     }
 
-    const flagReq = (challengeId: string) =>
-      new Request(`http://localhost/api/challenges/${challengeId}/flag`);
-
     it("scores the team's own generated flag", async () => {
       await withPrefix();
-      const { user } = await createUserWithTeam();
+      const { user, team } = await createUserWithTeam();
       const challenge = await createChallenge({
         flag: "web1",
         dynamicFlags: true,
       });
       mockSession(user);
 
-      const issued = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
+      const issued = await issueTeamFlag(
+        staticFlagChallenge(challenge),
+        team.id,
       );
-      const { flag } = await issued.json();
 
-      const res = await submit(submissionReq(challenge.id, flag));
+      const res = await submit(submissionReq(challenge.id, issued.flag));
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({ correct: true, points: 100 });
     });
@@ -461,15 +477,13 @@ describe("FIX-1.1 dynamic flags toggle", () => {
         dynamicFlags: true,
       });
 
-      mockSession(alice.user);
-      const aliceRes = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
+      const aliceIssued = await issueTeamFlag(
+        staticFlagChallenge(challenge),
+        alice.team.id,
       );
-      const aliceFlag = (await aliceRes.json()).flag as string;
 
       mockSession(bob.user);
-      const res = await submit(submissionReq(challenge.id, aliceFlag));
+      const res = await submit(submissionReq(challenge.id, aliceIssued.flag));
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({ correct: false });
 
@@ -567,9 +581,6 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       return create!.env!;
     }
 
-    const flagReq = (challengeId: string) =>
-      new Request(`http://localhost/api/challenges/${challengeId}/flag`);
-
     it("injects content-prefixed per-team flag as env and persists it in TeamFlag", async () => {
       await withPrefix();
       const { user, team } = await createUserWithTeam();
@@ -634,25 +645,6 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       expect(
         await prisma.teamFlag.count({ where: { challengeId: challenge.id } }),
       ).toBe(1);
-    });
-
-    it("serves the started flag via GET /flag", async () => {
-      await withPrefix();
-      const { user } = await createUserWithTeam();
-      const challenge = await createChallenge({
-        flag: "unused-legacy",
-        dynamicFlags: true,
-      });
-      await createReadyConfig(challenge.id, "myflag");
-      mockSession(user);
-
-      const env = await startTeamInstance(challenge.id);
-      const res = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
-      );
-      expect(res.status).toBe(200);
-      expect((await res.json()).flag).toBe(env.FLAG);
     });
   });
 
@@ -776,9 +768,6 @@ describe("FIX-1.1 dynamic flags toggle", () => {
   });
 
   describe("legacy instance flag before the toggle was enabled", () => {
-    const flagReq = (challengeId: string) =>
-      new Request(`http://localhost/api/challenges/${challengeId}/flag`);
-
     async function withPrefix() {
       await prisma.gameConfig.create({
         data: {
@@ -830,35 +819,6 @@ describe("FIX-1.1 dynamic flags toggle", () => {
         await prisma.teamFlag.count({ where: { challengeId: challenge.id } }),
       ).toBe(0);
     });
-
-    it("serves the pre-fix flag via GET /flag without issuing a new one", async () => {
-      await withPrefix();
-      const { user, team } = await createUserWithTeam();
-      const challenge = await createChallenge({
-        flag: "web1",
-        dynamicFlags: true,
-      });
-      await prisma.containerConfig.create({
-        data: {
-          challengeId: challenge.id,
-          dockerfile: "FROM alpine:3.20\nEXPOSE 80\n",
-          buildState: "READY",
-          imageDigest: "sha256:abc123",
-        },
-      });
-      const legacyFlag = await seedLegacyInstance(challenge.id, team.id);
-      mockSession(user);
-
-      const res = await getTeamFlag(
-        flagReq(challenge.id),
-        params(challenge.id),
-      );
-      expect(res.status).toBe(200);
-      expect((await res.json()).flag).toBe(legacyFlag);
-      expect(
-        await prisma.teamFlag.count({ where: { challengeId: challenge.id } }),
-      ).toBe(0);
-    });
   });
 
   describe("player payload", () => {
@@ -872,7 +832,7 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       });
     }
 
-    it("exposes dynamicFlags without leaking flag values", async () => {
+    it("leaks no flag values in the player payload", async () => {
       await withPrefix();
       const { user } = await createUserWithTeam();
       const toggled = await createChallenge({
@@ -891,9 +851,12 @@ describe("FIX-1.1 dynamic flags toggle", () => {
           Array<{ id: string; dynamicFlags?: boolean }>
         >
       ).flat();
-      expect(all.find((c) => c.id === toggled.id)?.dynamicFlags).toBe(true);
-      expect(all.find((c) => c.id === legacy.id)?.dynamicFlags).toBe(false);
+      expect(
+        all.find((c) => c.id === toggled.id)?.dynamicFlags,
+      ).toBeUndefined();
+      expect(all.find((c) => c.id === legacy.id)?.dynamicFlags).toBeUndefined();
       expect(JSON.stringify(body)).not.toContain("web1");
+      expect(JSON.stringify(body)).not.toContain("flag{legacy-static}");
     });
   });
 });

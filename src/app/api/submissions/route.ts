@@ -144,7 +144,7 @@ export async function POST(request: Request) {
       if (!myFlag && !owner) {
         return NextResponse.json(
           {
-            error: "Request your team flag from the challenge page first",
+            error: "No team flag has been issued for this challenge yet",
           },
           { status: 409 },
         );

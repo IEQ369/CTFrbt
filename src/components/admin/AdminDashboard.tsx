@@ -179,6 +179,7 @@ export default function AdminDashboard() {
         formData.append("category", form.category);
         formData.append("difficulty", form.difficulty);
         if (form.link) formData.append("link", form.link);
+        formData.append("mode", form.mode);
         formData.append("dynamicFlags", String(form.dynamicFlags));
         if (form.mode === "dynamic" && form.flag.trim())
           formData.append("flagContent", form.flag.trim());
