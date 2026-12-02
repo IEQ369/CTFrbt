@@ -42,7 +42,6 @@ export default function AdminDashboard() {
     mode: "static",
     dockerfile: "",
     dynamicFlags: false,
-    flagContent: "",
   });
   const [creating, setCreating] = useState(false);
   const [formFiles, setFormFiles] = useState<File[]>([]);
@@ -66,7 +65,6 @@ export default function AdminDashboard() {
     mode: "static",
     dockerfile: "",
     dynamicFlags: false,
-    flagContent: "",
   };
 
   // Announcement
@@ -182,6 +180,8 @@ export default function AdminDashboard() {
         formData.append("difficulty", form.difficulty);
         if (form.link) formData.append("link", form.link);
         formData.append("dynamicFlags", String(form.dynamicFlags));
+        if (form.mode === "dynamic" && form.flag.trim())
+          formData.append("flagContent", form.flag.trim());
         if (form.hints.length > 0) {
           formData.append("hints", JSON.stringify(form.hints));
         }
@@ -213,7 +213,7 @@ export default function AdminDashboard() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               dockerfile: form.dockerfile,
-              flagContent: form.flagContent.trim() || null,
+              flagContent: form.flag.trim() || null,
             }),
           },
         );

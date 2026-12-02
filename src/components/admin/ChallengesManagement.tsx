@@ -1,10 +1,10 @@
 "use client";
 
+import ExpiryCountdown from "@/components/ExpiryCountdown";
+import FlagHelpTooltip from "@/components/ui/FlagHelpTooltip";
+import { useSortableTable } from "@/hooks/useSortableTable";
 import type { FormEvent } from "react";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import FlagHelpTooltip from "@/components/ui/FlagHelpTooltip";
-import ExpiryCountdown from "@/components/ExpiryCountdown";
-import { useSortableTable } from "@/hooks/useSortableTable";
 
 export interface ChallengeContainerConfig {
   dockerfile: string;
@@ -62,7 +62,6 @@ export interface ChallengeForm {
   mode: "static" | "dynamic";
   dockerfile: string;
   dynamicFlags: boolean;
-  flagContent: string;
 }
 
 export interface BuildStatus {
@@ -725,7 +724,6 @@ export default function ChallengesManagement({
 }: ChallengesManagementProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [flagPrefix, setFlagPrefix] = useState("flag");
-  const [dynamicFlagHelp, setDynamicFlagHelp] = useState(false);
   const [teamFlagHelp, setTeamFlagHelp] = useState(false);
 
   useEffect(() => {
@@ -734,6 +732,12 @@ export default function ChallengesManagement({
       .then((data) => setFlagPrefix(data.gameConfig?.flagPrefix ?? "flag"))
       .catch(() => {});
   }, []);
+
+  const flagHint = form.flag
+    ? `${form.flag}${form.dynamicFlags ? "-<random-key>" : ""}`
+    : form.dynamicFlags
+      ? "<random-key>"
+      : "<flag-content>";
   const sortAccessors = useMemo(
     () => ({
       title: (c: Challenge) => c.title,
@@ -793,66 +797,6 @@ export default function ChallengesManagement({
             </div>
             <div
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: "10px",
-              }}
-            >
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
-                  color: "var(--fg-muted)",
-                  cursor: "pointer",
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={form.dynamicFlags}
-                  onChange={(e) =>
-                    onFormChange({ ...form, dynamicFlags: e.target.checked })
-                  }
-                />
-                Flag por equipo
-              </label>
-              <FlagHelpTooltip
-                open={teamFlagHelp}
-                onToggle={() => setTeamFlagHelp((v) => !v)}
-                ariaLabel="Como funciona la flag por equipo"
-                text={
-                  form.mode === "dynamic" ? (
-                    <>
-                      Cada equipo recibe su propia flag al arrancar la
-                      instancia, con el formato{" "}
-                      <span style={{ fontFamily: "var(--font-mono)" }}>
-                        {`${flagPrefix}{contenido-aleatorio}`}
-                      </span>
-                      . El contenido se define en la seccion Flag content del
-                      contenedor. La flag es unica de ese equipo: una flag
-                      robada de otro equipo no puntua.
-                    </>
-                  ) : (
-                    <>
-                      Con el toggle activado, el sistema genera una flag unica
-                      por equipo con el formato{" "}
-                      <span style={{ fontFamily: "var(--font-mono)" }}>
-                        {`${flagPrefix}{contenido-aleatorio}`}
-                      </span>
-                      , donde el contenido es el texto que escribas en Flag
-                      (solo letras, numeros, - y _). El equipo la ve en la
-                      pagina del reto y solo esa flag puntua para ese equipo.
-                      Con el toggle apagado, todos comparten la flag exacta que
-                      escribas aqui.
-                    </>
-                  )
-                }
-              />
-            </div>
-            <div
-              style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
                 gap: "10px",
@@ -869,102 +813,117 @@ export default function ChallengesManagement({
                 placeholder="Title"
                 required
               />
-              {form.mode === "dynamic" ? (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                  justifyContent: "center",
+                }}
+              >
+                <input
+                  type="text"
+                  className="form-input"
+                  value={form.flag}
+                  onChange={(e) =>
+                    onFormChange({ ...form, flag: e.target.value })
+                  }
+                  placeholder={`flag-content${form.dynamicFlags ? " (Optional)" : ""}`}
+                  pattern={
+                    form.dynamicFlags || form.mode === "dynamic"
+                      ? "[a-zA-Z0-9_-]+"
+                      : undefined
+                  }
+                  required={!form.dynamicFlags}
+                />
                 <div
                   style={{
                     display: "flex",
-                    flexDirection: "column",
+                    alignItems: "center",
                     gap: 6,
-                    justifyContent: "center",
                   }}
                 >
-                  <div
+                  <span
+                    style={{
+                      fontSize: 11,
+                      color: "var(--fg-dim)",
+                      fontFamily: "var(--font-mono)",
+                    }}
+                  >
+                    {`${flagPrefix}{${flagHint}}`}
+                  </span>
+                  <label
                     style={{
                       display: "flex",
                       alignItems: "center",
                       gap: 6,
+                      fontSize: 12,
                       color: "var(--fg-muted)",
-                      fontFamily: "var(--font-mono)",
-                      fontSize: "12px",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
                     }}
                   >
-                    <span>
-                      {form.dynamicFlags
-                        ? `${flagPrefix}{contenido-aleatorio}`
-                        : `${flagPrefix}{aleatorio}`}
-                    </span>
-                    <FlagHelpTooltip
-                      open={dynamicFlagHelp}
-                      onToggle={() => setDynamicFlagHelp((v) => !v)}
-                      align="right"
-                      ariaLabel="Como funciona la flag"
-                      text={
-                        <>
-                          La flag no se escribe aqui: el sistema la genera al
-                          primer arranque de cada equipo con el formato{" "}
-                          <span style={{ fontFamily: "var(--font-mono)" }}>
-                            {form.dynamicFlags
-                              ? `${flagPrefix}{contenido-aleatorio}`
-                              : `${flagPrefix}{aleatorio}`}
-                          </span>
-                          . El prefijo es arbitrario y se configura en Game
-                          Configuration; el participante la descubre dentro del
-                          contenedor del reto (variable FLAG).
-                        </>
-                      }
-                    />
-                  </div>
-                  {form.dynamicFlags && (
                     <input
-                      type="text"
-                      className="form-input"
-                      value={form.flagContent}
+                      type="checkbox"
+                      checked={form.dynamicFlags}
                       onChange={(e) =>
-                        onFormChange({ ...form, flagContent: e.target.value })
+                        onFormChange({
+                          ...form,
+                          dynamicFlags: e.target.checked,
+                        })
                       }
-                      placeholder="Flag content (opcional)"
-                      pattern="[a-zA-Z0-9_-]+"
-                      style={{ fontSize: 12 }}
                     />
-                  )}
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 4,
-                    justifyContent: "center",
-                  }}
-                >
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={form.flag}
-                    onChange={(e) =>
-                      onFormChange({ ...form, flag: e.target.value })
+                    Flag por equipo
+                  </label>
+                  <FlagHelpTooltip
+                    open={teamFlagHelp}
+                    onToggle={() => setTeamFlagHelp((v) => !v)}
+                    align="right"
+                    ariaLabel="Como funciona la flag por equipo"
+                    text={
+                      form.mode === "dynamic" ? (
+                        <>
+                          Con el toggle activado, cada equipo recibe su propia
+                          flag al arrancar la instancia, con el formato{" "}
+                          <span style={{ fontFamily: "var(--font-mono)" }}>
+                            {`${flagPrefix}{flag-content-<random-key>}`}
+                          </span>
+                          , donde el contenido es lo que escribas en el campo
+                          (opcional: si lo dejas vacio la flag es solo{" "}
+                          <span style={{ fontFamily: "var(--font-mono)" }}>
+                            {`${flagPrefix}{<random-key>}`}
+                          </span>
+                          ). La flag es unica de ese equipo: una flag robada de
+                          otro equipo no puntua. Con el toggle apagado, todos
+                          los equipos comparten una unica flag global con el
+                          formato{" "}
+                          <span style={{ fontFamily: "var(--font-mono)" }}>
+                            {`${flagPrefix}{flag-content}`}
+                          </span>{" "}
+                          (el contenido es obligatorio).
+                        </>
+                      ) : (
+                        <>
+                          Con el toggle activado, el sistema genera una flag
+                          unica por equipo con el formato{" "}
+                          <span style={{ fontFamily: "var(--font-mono)" }}>
+                            {`${flagPrefix}{flag-content-<random-key>}`}
+                          </span>
+                          , donde el contenido es lo que escribas en el campo
+                          (opcional: si lo dejas vacio la flag es solo{" "}
+                          <span style={{ fontFamily: "var(--font-mono)" }}>
+                            {`${flagPrefix}{<random-key>}`}
+                          </span>
+                          ). El equipo la ve en la pagina del reto y solo esa
+                          flag puntua para ese equipo. Con el toggle apagado,
+                          todos comparten la flag exacta que escribas aqui
+                          (obligatoria).
+                        </>
+                      )
                     }
-                    placeholder={
-                      form.dynamicFlags
-                        ? "contenido (letras, numeros, - _)"
-                        : `${flagPrefix}{la-flag-del-reto}`
-                    }
-                    pattern={form.dynamicFlags ? "[a-zA-Z0-9_-]+" : undefined}
-                    required
                   />
-                  {form.dynamicFlags && (
-                    <span
-                      style={{
-                        fontSize: 11,
-                        color: "var(--fg-dim)",
-                        fontFamily: "var(--font-mono)",
-                      }}
-                    >
-                      {`${flagPrefix}{${form.flag || "contenido"}-aleatorio}`}
-                    </span>
-                  )}
                 </div>
-              )}
+              </div>
             </div>
             <textarea
               className="form-input"
