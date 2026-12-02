@@ -123,6 +123,21 @@ describe("FIX-1.1 dynamic flags toggle", () => {
       expect(stored?.dynamicFlags).toBe(true);
     });
 
+    it("accepts the toggle with no content (random-only flags)", async () => {
+      mockSession(await createAdminUser());
+
+      const res = await createChallengeApi(
+        jsonReq("/api/admin/challenges", "POST", {
+          ...baseForm,
+          dynamicFlags: true,
+        }),
+      );
+      expect(res.status).toBe(201);
+      const { challenge } = await res.json();
+      expect(challenge.flag).toBeNull();
+      expect(challenge.dynamicFlags).toBe(true);
+    });
+
     it("rejects the toggle together with multipleFlags", async () => {
       mockSession(await createAdminUser());
 
@@ -190,6 +205,23 @@ describe("FIX-1.1 dynamic flags toggle", () => {
         (await prisma.challenge.findUnique({ where: { id: legacy.id } }))
           ?.dynamicFlags,
       ).toBe(false);
+    });
+
+    it("toggles on a static challenge with no flag (content-free)", async () => {
+      mockSession(await createAdminUser());
+      const bare = await createChallenge({ flag: null });
+
+      const res = await updateChallengeApi(
+        jsonReq(`/api/admin/challenges/${bare.id}`, "PUT", {
+          dynamicFlags: true,
+        }),
+        params(bare.id),
+      );
+      expect(res.status).toBe(200);
+      expect(
+        (await prisma.challenge.findUnique({ where: { id: bare.id } }))
+          ?.dynamicFlags,
+      ).toBe(true);
     });
 
     it("persists flagContent on the container config and rejects bad charset", async () => {
