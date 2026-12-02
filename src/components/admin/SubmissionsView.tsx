@@ -90,7 +90,7 @@ export default function SubmissionsView() {
       <table className="table">
         <thead>
           <tr>
-            <th {...getThProps("time", { width: "130px" })}>
+            <th {...getThProps("time", { width: "185px" })}>
               Time{getSortIndicator("time")}
             </th>
             <th {...getThProps("team")}>Team{getSortIndicator("team")}</th>
@@ -100,7 +100,10 @@ export default function SubmissionsView() {
             </th>
             <th {...getThProps("flag")}>Flag{getSortIndicator("flag")}</th>
             <th
-              {...getThProps("correct", { width: "60px", textAlign: "center" })}
+              {...getThProps("correct", {
+                width: "110px",
+                textAlign: "center",
+              })}
             >
               Correct{getSortIndicator("correct")}
             </th>
@@ -109,24 +112,34 @@ export default function SubmissionsView() {
         <tbody>
           {sortedData.map((sub) => (
             <tr key={sub.id}>
-              <td style={{ fontSize: "12px", color: "var(--fg-dim)" }}>
+              <td className="cell-time">
                 {new Date(sub.createdAt).toLocaleString()}
               </td>
-              <td style={{ color: sub.team?.color || "var(--accent)" }}>
+              <td
+                className="cell-clip"
+                title={sub.team?.name}
+                style={{ color: sub.team?.color || "var(--accent)" }}
+              >
                 {sub.team?.name || "—"}
               </td>
-              <td style={{ fontSize: "12px" }}>{sub.user.alias}</td>
-              <td style={{ fontSize: "12px" }}>{sub.challenge.title}</td>
+              <td className="cell-clip" title={sub.user.alias}>
+                {sub.user.alias}
+              </td>
+              <td className="cell-clip" title={sub.challenge.title}>
+                {sub.challenge.title}
+              </td>
               <td
+                className="cell-clip"
+                title={sub.flag}
                 style={{
-                  fontSize: "11px",
+                  fontSize: "12px",
                   fontFamily: "var(--font-mono)",
                   color: "var(--fg-muted)",
                 }}
               >
                 {sub.flag}
               </td>
-              <td>
+              <td style={{ textAlign: "center" }}>
                 <span
                   style={{
                     fontSize: "11px",
@@ -136,7 +149,7 @@ export default function SubmissionsView() {
                     border: `1px solid ${sub.isCorrect ? "var(--success)" : "var(--danger)"}`,
                   }}
                 >
-                  {sub.isCorrect ? "Yes" : "No"}
+                  {sub.isCorrect ? "Sí" : "No"}
                 </span>
               </td>
             </tr>
