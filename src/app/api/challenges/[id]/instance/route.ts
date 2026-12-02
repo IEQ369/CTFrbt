@@ -10,6 +10,7 @@ import { computeExpiresAt } from "@/lib/instance-expiry";
 import { getGameWindowStatus } from "@/lib/game-window";
 import { sweepExpiredThrottled } from "@/lib/instance-sweeper";
 import { generateSshPassword, sanitizeSshUser } from "@/lib/ssh-credentials";
+import { issueTeamFlag } from "@/lib/team-flag";
 
 const GATEWAY_HOST = process.env.GATEWAY_HOST ?? "localhost";
 
@@ -171,9 +172,14 @@ export async function POST(
   const gameConfig = await prisma.gameConfig.findFirst({
     orderBy: { createdAt: "desc" },
   });
+  const prefix = gameConfig?.flagPrefix ?? "flag";
   const flag =
     existing?.flag ??
-    `${gameConfig?.flagPrefix ?? "flag"}{${actor.teamId}-${randomBytes(8).toString("hex")}}`;
+    (challenge.dynamicFlags
+      ? (await issueTeamFlag(challenge, actor.teamId)).flag
+      : config.flagContent
+        ? `${prefix}{${config.flagContent}}`
+        : `${prefix}{${randomBytes(8).toString("hex")}}`);
   const expiresAt = computeExpiresAt({
     ttlMinutes: config.ttlMinutes,
     gameEnd: gameConfig?.endTime ?? null,

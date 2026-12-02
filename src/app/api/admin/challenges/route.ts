@@ -12,6 +12,7 @@ import {
   sanitizeUploadName,
   uploadDirFor,
 } from "@/lib/uploads";
+import { isFlagContent } from "@/lib/team-flag";
 
 // GET /api/admin/challenges — List all challenges (admin)
 export async function GET() {
@@ -43,6 +44,7 @@ interface ChallengeCreateInput {
   points?: number;
   flag?: string;
   multipleFlags?: boolean;
+  dynamicFlags?: boolean;
   category?: string;
   difficulty?: string;
   isActive?: boolean;
@@ -82,6 +84,7 @@ export async function POST(request: Request) {
         category: field("category"),
         difficulty: field("difficulty"),
         link: field("link"),
+        dynamicFlags: form.get("dynamicFlags") === "true",
       };
       uploads = (form.getAll("file") as Array<File | string>).filter(
         (f): f is File => f instanceof File,
@@ -123,6 +126,7 @@ export async function POST(request: Request) {
       points,
       flag,
       multipleFlags,
+      dynamicFlags,
       category,
       difficulty,
       isActive,
@@ -175,6 +179,31 @@ export async function POST(request: Request) {
       );
     }
 
+    if (dynamicFlags !== undefined && typeof dynamicFlags !== "boolean") {
+      return NextResponse.json(
+        { error: "dynamicFlags must be a boolean" },
+        { status: 400 },
+      );
+    }
+
+    if (dynamicFlags) {
+      if (multipleFlags) {
+        return NextResponse.json(
+          { error: "dynamicFlags cannot be used with multipleFlags" },
+          { status: 400 },
+        );
+      }
+      if (!flag || !isFlagContent(flag)) {
+        return NextResponse.json(
+          {
+            error:
+              "dynamicFlags requires the flag to be content: letters, digits, - and _",
+          },
+          { status: 400 },
+        );
+      }
+    }
+
     const challenge = await prisma.challenge.create({
       data: {
         title,
@@ -182,6 +211,7 @@ export async function POST(request: Request) {
         points: Number(points),
         flag: multipleFlags ? null : flag,
         multipleFlags: Boolean(multipleFlags),
+        dynamicFlags: Boolean(dynamicFlags),
         category,
         difficulty,
         isActive: isActive !== false,

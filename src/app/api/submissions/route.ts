@@ -127,7 +127,33 @@ export async function POST(request: Request) {
     // team's (trap/steal signal for the organizers).
     let foreignFlagTeamId: string | null = null;
 
-    if (challenge.containerConfig) {
+    if (challenge.dynamicFlags && !challenge.containerConfig) {
+      const myFlag = await prisma.teamFlag.findUnique({
+        where: {
+          challengeId_teamId: { challengeId: challenge.id, teamId },
+        },
+        select: { flag: true },
+      });
+      const owner = await prisma.teamFlag.findFirst({
+        where: { challengeId: challenge.id, flag: submittedFlag },
+        select: { teamId: true },
+      });
+      if (owner && owner.teamId !== teamId) {
+        foreignFlagTeamId = owner.teamId;
+      }
+      if (!myFlag && !owner) {
+        return NextResponse.json(
+          {
+            error: "Request your team flag from the challenge page first",
+          },
+          { status: 409 },
+        );
+      }
+      if (myFlag && safeEqual(myFlag.flag, submittedFlag)) {
+        isCorrect = true;
+        pointsAwarded = challenge.points;
+      }
+    } else if (challenge.containerConfig) {
       // Dynamic challenge: the flag was issued to the team on first start
       // and injected into the container as env — it is validated here
       // against the team's own instance row.
@@ -135,14 +161,28 @@ export async function POST(request: Request) {
         where: { challengeId_teamId: { challengeId: challenge.id, teamId } },
         select: { flag: true },
       });
-      if (myInstance?.flag && safeEqual(myInstance.flag, submittedFlag)) {
+      const myTeamFlag = challenge.dynamicFlags
+        ? await prisma.teamFlag.findUnique({
+            where: {
+              challengeId_teamId: { challengeId: challenge.id, teamId },
+            },
+            select: { flag: true },
+          })
+        : null;
+      const effectiveFlag = myTeamFlag?.flag ?? myInstance?.flag;
+      if (effectiveFlag && safeEqual(effectiveFlag, submittedFlag)) {
         isCorrect = true;
         pointsAwarded = challenge.points;
       } else {
-        const owner = await prisma.challengeInstance.findFirst({
-          where: { challengeId: challenge.id, flag: submittedFlag },
-          select: { teamId: true },
-        });
+        const owner = challenge.dynamicFlags
+          ? await prisma.teamFlag.findFirst({
+              where: { challengeId: challenge.id, flag: submittedFlag },
+              select: { teamId: true },
+            })
+          : await prisma.challengeInstance.findFirst({
+              where: { challengeId: challenge.id, flag: submittedFlag },
+              select: { teamId: true },
+            });
         if (owner && owner.teamId !== teamId) {
           foreignFlagTeamId = owner.teamId;
         }

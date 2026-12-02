@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { invalidate, CACHE_KEYS } from "@/lib/cache";
 import { isValidChallengeLink, isValidPoints } from "@/lib/validation";
+import { isFlagContent } from "@/lib/team-flag";
 import { rm } from "fs/promises";
 import { uploadDirFor } from "@/lib/uploads";
 import { deleteInstance } from "@/lib/orchestrator";
@@ -28,6 +29,7 @@ export async function PUT(
       points,
       flag,
       multipleFlags,
+      dynamicFlags,
       category,
       difficulty,
       isActive,
@@ -52,13 +54,55 @@ export async function PUT(
 
     const existing = await prisma.challenge.findUnique({
       where: { id },
-      select: { id: true },
+      select: {
+        id: true,
+        flag: true,
+        multipleFlags: true,
+        dynamicFlags: true,
+        containerConfig: { select: { challengeId: true } },
+      },
     });
     if (!existing) {
       return NextResponse.json(
         { error: "Challenge not found" },
         { status: 404 },
       );
+    }
+
+    if (dynamicFlags !== undefined && typeof dynamicFlags !== "boolean") {
+      return NextResponse.json(
+        { error: "dynamicFlags must be a boolean" },
+        { status: 400 },
+      );
+    }
+
+    const toggle =
+      dynamicFlags !== undefined
+        ? Boolean(dynamicFlags)
+        : existing.dynamicFlags;
+    if (toggle) {
+      const multi =
+        multipleFlags !== undefined
+          ? Boolean(multipleFlags)
+          : existing.multipleFlags;
+      if (multi) {
+        return NextResponse.json(
+          { error: "dynamicFlags cannot be used with multipleFlags" },
+          { status: 400 },
+        );
+      }
+      if (existing.containerConfig == null) {
+        const effectiveFlag = flag !== undefined ? flag : existing.flag;
+        if (!effectiveFlag || !isFlagContent(effectiveFlag)) {
+          return NextResponse.json(
+            {
+              error:
+                "dynamicFlags requires the flag to be content: letters, digits, - and _",
+            },
+            { status: 400 },
+          );
+        }
+      }
     }
 
     const challenge = await prisma.challenge.update({
@@ -70,6 +114,9 @@ export async function PUT(
         ...(flag !== undefined && { flag }),
         ...(multipleFlags !== undefined && {
           multipleFlags: Boolean(multipleFlags),
+        }),
+        ...(dynamicFlags !== undefined && {
+          dynamicFlags: Boolean(dynamicFlags),
         }),
         ...(category !== undefined && { category }),
         ...(difficulty !== undefined && { difficulty }),
