@@ -31,6 +31,21 @@ const MESSAGES: Record<string, string> = {
     "El evento debe estar activo. Solo se ajusta una pausa en curso y debe quedar tiempo; para terminarla, usa «Reanudar evento».",
   // Challenges, flags and hints
   "Challenge not found": "El reto no existe.",
+  "dynamicFlags must be a boolean": "La flag por equipo debe ser sí o no.",
+  "dynamicFlags cannot be used with multipleFlags":
+    "La flag por equipo no se puede usar con varias flags.",
+  "dynamicFlags is only available on dynamic challenges":
+    "La flag por equipo solo existe en retos con contenedor.",
+  "dynamicFlags requires the flag to be content: letters, digits, - and _":
+    "Con flag por equipo, la flag solo admite letras, números, - y _.",
+  "flagContent must be letters, digits, - and _":
+    "El contenido de la flag solo admite letras, números, - y _.",
+  "flagContent must be letters, digits, - and _ (or null to clear)":
+    "El contenido de la flag solo admite letras, números, - y _.",
+  "flagPrefix may only contain letters, digits, '-' and '_'":
+    "El prefijo solo admite letras, números, - y _.",
+  "No team flag has been issued for this challenge yet":
+    "Todavía no tienes una flag para este reto: inicia la instancia.",
   "Challenge is locked": "El reto está bloqueado.",
   "challengeId and flag are required": "Faltan el reto o la flag.",
   "challengeId is required": "Falta el reto.",

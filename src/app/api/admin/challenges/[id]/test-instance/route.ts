@@ -59,12 +59,15 @@ export async function POST(
   }
 
   const name = `ctfrbt-test-${randomBytes(8).toString("hex")}`;
+  const gameConfig = await prisma.gameConfig.findFirst({
+    orderBy: { createdAt: "desc" },
+  });
   const started = await startInstance({
     image: `ctfrbt/${id}`,
     name,
     env: {
       CTFRBT_TEST: "true",
-      FLAG: `flag{test-${id}}`,
+      FLAG: `${gameConfig?.flagPrefix ?? "flag"}{test-${id}}`,
     },
     labels: {
       "ctfrbt.challengeId": id,

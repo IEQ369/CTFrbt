@@ -432,4 +432,49 @@ describe("POST /api/submissions", () => {
 
     expect(updatedTeam?.score).toBe(0);
   });
+
+  it("accepts the team's prefixed instance flag on a dynamic challenge", async () => {
+    const { user, team } = await createUserWithTeam();
+    const challenge = await createChallenge();
+
+    vi.mocked(getServerSession).mockResolvedValue({
+      user: {
+        id: user.id,
+        teamId: team.id,
+        isAdmin: false,
+      },
+    } as Awaited<ReturnType<typeof getServerSession>>);
+
+    await setGameConfig(
+      new Date(Date.now() - 60 * 60 * 1000),
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+    await prisma.containerConfig.create({
+      data: {
+        challengeId: challenge.id,
+        dockerfile: "FROM alpine:3.20\nEXPOSE 80\n",
+        buildState: "READY",
+      },
+    });
+    const flag = "scesinoel{alpha-0123456789abcdef}";
+    await prisma.challengeInstance.create({
+      data: {
+        challengeId: challenge.id,
+        teamId: team.id,
+        state: "RUNNING",
+        flag,
+      },
+    });
+
+    const response = await POST(
+      new Request("http://localhost/api/submissions", {
+        method: "POST",
+        body: JSON.stringify({ challengeId: challenge.id, flag }),
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).correct).toBe(true);
+  });
 });

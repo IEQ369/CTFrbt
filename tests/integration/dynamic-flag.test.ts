@@ -117,7 +117,7 @@ describe("dynamic per-team flag (#6)", () => {
 
     const env = await startTeamInstance(challenge.id);
 
-    expect(env.FLAG).toMatch(new RegExp(`^flag{${team.id}-[a-f0-9]{16}}$`));
+    expect(env.FLAG).toMatch(/^flag{[a-f0-9]{16}}$/);
     expect(await storedFlag(challenge.id, team.id)).toBe(env.FLAG);
   });
 

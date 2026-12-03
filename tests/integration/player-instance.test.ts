@@ -11,6 +11,7 @@ import {
   createUserWithTeam,
   mockNoSession,
   mockSession,
+  setGameConfig,
 } from "../helpers/factories";
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -127,6 +128,94 @@ describe("player team instance", () => {
     expect(sent.labels["ctfrbt.challengeId"]).toBe(challenge.id);
     expect(sent.labels["ctfrbt.teamId"]).toBe(team.id);
     expect(sent.gatewayHost).toBeUndefined();
+  });
+
+  it("issues the team flag with the configured prefix", async () => {
+    const { user, team } = await createUserWithTeam();
+    const challenge = await createChallenge();
+    mockSession(user);
+    await createReadyConfig(challenge.id);
+    const game = await setGameConfig(
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() + 3 * 3600_000),
+    );
+    await prisma.gameConfig.update({
+      where: { id: game.id },
+      data: { flagPrefix: "scesinoel" },
+    });
+
+    const name = `ctfrbt-${challenge.id}-${team.id}`;
+    const calls = mockOrchestrator({
+      "/instances": {
+        status: 201,
+        body: {
+          containerId: name,
+          name,
+          state: "RUNNING",
+          routes: [{ containerPort: 80, hostPort: 24321, protocol: "tcp" }],
+        },
+      },
+    });
+
+    const res = await POST(req(challenge.id, "POST"), params(challenge.id));
+    expect(res.status).toBe(200);
+
+    const stored = await prisma.challengeInstance.findUnique({
+      where: {
+        challengeId_teamId: { challengeId: challenge.id, teamId: team.id },
+      },
+    });
+    expect(stored?.flag).toMatch(/^scesinoel\{.+\}$/);
+
+    const create = calls.find(
+      (c) => c.method === "POST" && c.url === "/instances",
+    );
+    const sent = JSON.parse(create!.body!) as {
+      env: Record<string, string>;
+    };
+    expect(sent.env.FLAG).toBe(stored?.flag);
+  });
+
+  it("keeps the flag{} default when no prefix is configured", async () => {
+    const { user, team } = await createUserWithTeam();
+    const challenge = await createChallenge();
+    mockSession(user);
+    await createReadyConfig(challenge.id);
+    await setGameConfig(
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() + 3 * 3600_000),
+    );
+
+    const name = `ctfrbt-${challenge.id}-${team.id}`;
+    const calls = mockOrchestrator({
+      "/instances": {
+        status: 201,
+        body: {
+          containerId: name,
+          name,
+          state: "RUNNING",
+          routes: [{ containerPort: 80, hostPort: 24321, protocol: "tcp" }],
+        },
+      },
+    });
+
+    const res = await POST(req(challenge.id, "POST"), params(challenge.id));
+    expect(res.status).toBe(200);
+
+    const stored = await prisma.challengeInstance.findUnique({
+      where: {
+        challengeId_teamId: { challengeId: challenge.id, teamId: team.id },
+      },
+    });
+    expect(stored?.flag).toMatch(/^flag\{.+\}$/);
+
+    const create = calls.find(
+      (c) => c.method === "POST" && c.url === "/instances",
+    );
+    const sent = JSON.parse(create!.body!) as {
+      env: Record<string, string>;
+    };
+    expect(sent.env.FLAG).toBe(stored?.flag);
   });
 
   it("a second start while running is rejected with 409", async () => {

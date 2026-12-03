@@ -349,6 +349,7 @@ export default function ChallengeView({
   onInstanceChanged?: () => void;
 }) {
   const [flag, setFlag] = useState("");
+  const [flagPrefix, setFlagPrefix] = useState("flag");
   const [submitting, setSubmitting] = useState(false);
   const [hints, setHints] = useState<HintData[]>([]);
   const [hintsLoaded, setHintsLoaded] = useState(false);
@@ -360,6 +361,13 @@ export default function ChallengeView({
   );
   // One accepted flag does not complete a multi-flag challenge.
   const solved = challenge.isSolved || (solvedNow && !challenge.multipleFlags);
+
+  useEffect(() => {
+    fetch("/api/game", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => setFlagPrefix(data.gameConfig?.flagPrefix ?? "flag"))
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -647,7 +655,7 @@ export default function ChallengeView({
             className="form-input"
             value={flag}
             onChange={(e) => setFlag(e.target.value)}
-            placeholder="flag{...}"
+            placeholder={`${flagPrefix}{...}`}
             style={{ flex: 1 }}
           />
           <button

@@ -6,6 +6,7 @@ import type { ChallengeSource } from "@/lib/challenge-form";
 
 export interface ChallengeContainerConfig {
   dockerfile: string;
+  flagContent: string | null;
   ttlMinutes: number | null;
   buildState: "QUEUED" | "BUILDING" | "READY" | "FAILED" | string;
   buildId: string | null;
@@ -34,6 +35,7 @@ export interface Challenge {
   description: string;
   flag: string | null;
   multipleFlags: boolean;
+  dynamicFlags?: boolean;
   link: string | null;
   hints?: ChallengeSource["hints"];
   category: string;
