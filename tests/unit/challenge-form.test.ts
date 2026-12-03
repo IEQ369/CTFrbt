@@ -67,3 +67,50 @@ describe("toValues and toPayload", () => {
     ]);
   });
 });
+
+describe("per-team flags in the window", () => {
+  const dynamic = { ...valid, flag: "" };
+
+  it("asks for content unless each team gets its own flag", () => {
+    expect(validateChallenge(dynamic, false, true)?.tab).toBe("flag");
+    expect(
+      validateChallenge({ ...dynamic, dynamicFlags: true }, false, true),
+    ).toBeNull();
+    expect(
+      validateChallenge({ ...dynamic, flagContent: "cookies" }, false, true),
+    ).toBeNull();
+  });
+
+  it("only allows what the server accepts inside the braces", () => {
+    const bad = { ...dynamic, flagContent: "con espacio{}" };
+    expect(validateChallenge(bad, false, true)?.message).toMatch(/letras/);
+    // A static challenge keeps its full flag and ignores the content.
+    expect(
+      validateChallenge({ ...valid, flagContent: bad.flagContent }, true),
+    ).toBeNull();
+  });
+
+  it("reads the toggle and content from the stored challenge", () => {
+    const values = toValues({
+      ...valid,
+      hints: [],
+      dynamicFlags: true,
+      containerConfig: { flagContent: "cookies" },
+    });
+    expect(values).toMatchObject({
+      dynamicFlags: true,
+      flagContent: "cookies",
+    });
+    expect(toValues({ ...valid, hints: [] })).toMatchObject({
+      dynamicFlags: false,
+      flagContent: "",
+    });
+  });
+
+  it("sends the toggle only for dynamic challenges and never the content", () => {
+    const values = { ...dynamic, dynamicFlags: true, flagContent: "x" };
+    expect(toPayload(values, false, true)).toHaveProperty("dynamicFlags", true);
+    expect(toPayload(values, false, false)).not.toHaveProperty("dynamicFlags");
+    expect(toPayload(values, false, true)).not.toHaveProperty("flagContent");
+  });
+});

@@ -33,6 +33,7 @@ export async function POST(request: Request) {
       isActive,
       registrationEnabled,
       leaderboardFreezeMinutes,
+      flagPrefix,
     } = body;
 
     if (!startTime) {
@@ -87,6 +88,19 @@ export async function POST(request: Request) {
       freezeMinutes = parsed;
     }
 
+    const prefix =
+      typeof flagPrefix === "string" ? flagPrefix.trim() : flagPrefix;
+    if (prefix !== undefined && prefix !== null) {
+      if (typeof prefix !== "string" || !/^[a-zA-Z0-9_-]+$/.test(prefix)) {
+        return NextResponse.json(
+          {
+            error: "flagPrefix may only contain letters, digits, '-' and '_'",
+          },
+          { status: 400 },
+        );
+      }
+    }
+
     // Upsert — only one active game config
     const existing = await prisma.gameConfig.findFirst({
       orderBy: { createdAt: "desc" },
@@ -103,6 +117,7 @@ export async function POST(request: Request) {
       ...(freezeMinutes !== null && {
         leaderboardFreezeMinutes: freezeMinutes,
       }),
+      ...(flagPrefix !== undefined && { flagPrefix: prefix }),
     };
     if (existing) {
       config = await prisma.gameConfig.update({

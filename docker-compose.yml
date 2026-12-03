@@ -55,6 +55,11 @@ services:
       target: orchestrator-runner
     container_name: ctfrbt-orchestrator
     restart: unless-stopped
+    # Publicado para que el app corriendo en el host (pnpm dev) pueda
+    # alcanzarlo; dentro de la red de compose el app lo usa como
+    # http://orchestrator:7474.
+    ports:
+      - "7474:7474"
     environment:
       ORCHESTRATOR_SECRET: ${ORCHESTRATOR_SECRET:-change-this-to-a-random-secret}
       DOCKER_SOCKET_PATH: ${DOCKER_SOCKET_PATH:-/var/run/docker.sock}
