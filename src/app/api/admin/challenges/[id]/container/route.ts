@@ -12,7 +12,12 @@ import {
 } from "@/lib/orchestrator";
 import { readFile } from "fs/promises";
 import path from "path";
-import { PUBLIC_DIR, storedFileName } from "@/lib/uploads";
+import {
+  PUBLIC_DIR,
+  storedFileName,
+  type ChallengeFileInfo,
+  fileToInfo,
+} from "@/lib/uploads";
 
 interface ContainerConfigResponse {
   dockerfile: string;
@@ -29,14 +34,6 @@ interface ContainerConfigResponse {
   testState: string | null;
   testAccessUrl: string | null;
   testExpiresAt: string | null;
-}
-
-interface ChallengeFileInfo {
-  id: string;
-  name: string;
-  path: string;
-  size: number;
-  storedName: string;
 }
 
 function toResponse(config: {
@@ -162,7 +159,7 @@ export async function PUT(
 
   // Gather the challenge's uploaded files so the Dockerfile can COPY them.
   const fileRows = await prisma.challengeFile.findMany({
-    where: { challengeId: id },
+    where: { challengeId: id, visibility: "BUILD" },
   });
   const buildFiles: Array<{ name: string; data: Buffer }> = [];
   for (const row of fileRows) {
@@ -420,15 +417,9 @@ export async function GET(
     where: { challengeId: id },
   });
   const fileRows = await prisma.challengeFile.findMany({
-    where: { challengeId: id },
+    where: { challengeId: id, visibility: "BUILD" },
     orderBy: { name: "asc" },
   });
-  const files: ChallengeFileInfo[] = fileRows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    path: row.path,
-    size: row.size,
-    storedName: storedFileName(row),
-  }));
+  const files: ChallengeFileInfo[] = fileRows.map(fileToInfo);
   return NextResponse.json({ config: toResponse(fresh!), files });
 }
