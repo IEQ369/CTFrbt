@@ -168,21 +168,6 @@ export async function POST(
     return NextResponse.json({ error: "image not built" }, { status: 400 });
   }
 
-  const existing = await prisma.challengeInstance.findUnique({
-    where: { challengeId_teamId: { challengeId: id, teamId: actor.teamId } },
-  });
-  if (
-    existing &&
-    (existing.state === "STARTING" ||
-      existing.state === "RUNNING" ||
-      SUSPENSION_STATES.includes(existing.state))
-  ) {
-    return NextResponse.json(
-      { error: "instance already running" },
-      { status: 409 },
-    );
-  }
-
   const token = randomBytes(16).toString("hex");
   const sshUser = sanitizeSshUser(actor.alias);
   const sshPass = generateSshPassword();
@@ -190,50 +175,74 @@ export async function POST(
     orderBy: { createdAt: "desc" },
   });
   const prefix = gameConfig?.flagPrefix ?? "flag";
-  const flag =
-    existing?.flag ??
-    (challenge.dynamicFlags
-      ? (await issueTeamFlag(challenge, actor.teamId)).flag
-      : config.flagContent
-        ? `${prefix}{${config.flagContent}}`
-        : `${prefix}{${randomBytes(8).toString("hex")}}`);
   const expiresAt = computeExpiresAt({
     ttlMinutes: config.ttlMinutes,
     gameEnd: gameConfig?.endTime ?? null,
   });
   const name = `ctfrbt-${id}-${actor.teamId}`;
 
-  const instance = await prisma.challengeInstance.upsert({
-    where: { challengeId_teamId: { challengeId: id, teamId: actor.teamId } },
-    create: {
-      challengeId: id,
-      teamId: actor.teamId,
-      state: "STARTING",
-      token,
-      flag,
-      sshUser,
-      sshPass,
-      containerId: name,
-      imageDigest: config.imageDigest,
-      expiresAt,
-      startCount: 1,
-    },
-    update: {
-      state: "STARTING",
-      token,
-      sshUser,
-      sshPass,
-      containerId: name,
-      imageDigest: config.imageDigest,
-      accessUrl: null,
-      expiresAt,
-      lastLog: null,
-      suspensionStartedAt: null,
-      suspensionError: null,
-      suspensionCheckedAt: null,
-      startCount: { increment: 1 },
-    },
+  // Two quick clicks used to start two containers with the same name. The
+  // lock makes the second request wait and then see STARTING.
+  const claim = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`instance:${id}:${actor.teamId}`}))`;
+    const existing = await tx.challengeInstance.findUnique({
+      where: { challengeId_teamId: { challengeId: id, teamId: actor.teamId } },
+    });
+    if (
+      existing &&
+      (existing.state === "STARTING" ||
+        existing.state === "RUNNING" ||
+        SUSPENSION_STATES.includes(existing.state))
+    ) {
+      return null;
+    }
+    const flag =
+      existing?.flag ??
+      (challenge.dynamicFlags
+        ? (await issueTeamFlag(challenge, actor.teamId)).flag
+        : config.flagContent
+          ? `${prefix}{${config.flagContent}}`
+          : `${prefix}{${randomBytes(8).toString("hex")}}`);
+    const row = await tx.challengeInstance.upsert({
+      where: { challengeId_teamId: { challengeId: id, teamId: actor.teamId } },
+      create: {
+        challengeId: id,
+        teamId: actor.teamId,
+        state: "STARTING",
+        token,
+        flag,
+        sshUser,
+        sshPass,
+        containerId: name,
+        imageDigest: config.imageDigest,
+        expiresAt,
+        startCount: 1,
+      },
+      update: {
+        state: "STARTING",
+        token,
+        sshUser,
+        sshPass,
+        containerId: name,
+        imageDigest: config.imageDigest,
+        accessUrl: null,
+        expiresAt,
+        lastLog: null,
+        suspensionStartedAt: null,
+        suspensionError: null,
+        suspensionCheckedAt: null,
+        startCount: { increment: 1 },
+      },
+    });
+    return { row, flag };
   });
+  if (!claim) {
+    return NextResponse.json(
+      { error: "instance already running" },
+      { status: 409 },
+    );
+  }
+  const { row: instance, flag } = claim;
 
   const result = await startInstance({
     image: `ctfrbt/${id}`,

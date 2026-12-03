@@ -86,6 +86,32 @@ describe("instance starts follow the event rules", () => {
     );
     expect(calls).toHaveLength(0);
   });
+
+  it("starts a single container when two starts arrive together", async () => {
+    const { user, team } = await createUserWithTeam();
+    const challenge = await dynamicChallenge();
+    mockSession(user);
+    const name = `ctfrbt-${challenge.id}-${team.id}`;
+    const calls = mockOrchestrator(() =>
+      json(201, {
+        containerId: name,
+        name,
+        state: "RUNNING",
+        routes: [{ containerPort: 80, hostPort: 24321, protocol: "tcp" }],
+      }),
+    );
+
+    const codes = await Promise.all(
+      [1, 2].map(
+        async () =>
+          (await POST(req(challenge.id, "POST"), params(challenge.id))).status,
+      ),
+    );
+    expect(codes.sort()).toEqual([200, 409]);
+    expect(
+      calls.filter((c) => c.method === "POST" && c.path === "/instances"),
+    ).toHaveLength(1);
+  });
 });
 
 describe("downloads wait for the event to start", () => {
