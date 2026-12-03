@@ -213,7 +213,9 @@ export async function deleteInstance(containerId: string): Promise<boolean> {
         method: "DELETE",
         headers: headers(),
         cache: "no-store",
-        signal: AbortSignal.timeout(3000),
+        // The engine gives the container 5 s to stop, then removes it and
+        // its network: give the whole operation room to finish.
+        signal: AbortSignal.timeout(15_000),
       },
     );
     return res.ok || res.status === 404;
