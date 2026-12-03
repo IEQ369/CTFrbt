@@ -34,6 +34,30 @@ export function storedFileName(file: { path: string }): string {
 }
 
 /**
+ * Allowed values of `ChallengeFile.visibility`: `ATTACHMENT` is downloadable
+ * by players, `BUILD` is Docker build context only.
+ */
+export const FILE_VISIBILITIES = ["ATTACHMENT", "BUILD"] as const;
+export type FileVisibility = (typeof FILE_VISIBILITIES)[number];
+
+/**
+ * Maps an upload's `purpose` form field to a file visibility.
+ *
+ * @param value - Raw `purpose` field; absent or empty means `ATTACHMENT`.
+ * @returns Visibility to store, or `null` when the value is not one of
+ *   {@link FILE_VISIBILITIES}.
+ */
+export function parseFileVisibility(
+  value: FormDataEntryValue | null,
+): FileVisibility | null {
+  if (value === null || value === "") return "ATTACHMENT";
+  const normalized = String(value).trim().toUpperCase();
+  return (FILE_VISIBILITIES as readonly string[]).includes(normalized)
+    ? (normalized as FileVisibility)
+    : null;
+}
+
+/**
  * Validates a batch of incoming uploads against the per-file size, per-
  * challenge count, and total size limits, taking into account what the
  * challenge already has. Returns an error message, or null when acceptable.

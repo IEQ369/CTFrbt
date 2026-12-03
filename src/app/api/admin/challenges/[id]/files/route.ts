@@ -8,6 +8,7 @@ import { existsSync } from "fs";
 import path from "path";
 import {
   checkUploadLimits,
+  parseFileVisibility,
   sanitizeUploadName,
   storedFileName,
   uploadDirFor,
@@ -74,6 +75,14 @@ export async function POST(
     return NextResponse.json({ error: "file is required" }, { status: 400 });
   }
 
+  const visibility = parseFileVisibility(form.get("purpose"));
+  if (!visibility) {
+    return NextResponse.json(
+      { error: "purpose must be ATTACHMENT or BUILD" },
+      { status: 400 },
+    );
+  }
+
   const existing = await prisma.challengeFile.findMany({
     where: { challengeId: id },
     select: { size: true },
@@ -90,6 +99,7 @@ export async function POST(
     name: string;
     path: string;
     size: number;
+    visibility: string;
     storedName: string;
   }> = [];
 
@@ -115,6 +125,7 @@ export async function POST(
           path: `uploads/${id}/${storedName}`,
           size: upload.size,
           challengeId: id,
+          visibility,
         },
       });
       created.push(fileToInfo(row));
@@ -136,11 +147,13 @@ function fileToInfo(file: {
   name: string;
   path: string;
   size: number;
+  visibility: string;
 }): {
   id: string;
   name: string;
   path: string;
   size: number;
+  visibility: string;
   storedName: string;
 } {
   return {
@@ -148,6 +161,7 @@ function fileToInfo(file: {
     name: file.name,
     path: file.path,
     size: file.size,
+    visibility: file.visibility,
     storedName: storedFileName(file),
   };
 }
