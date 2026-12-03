@@ -319,6 +319,13 @@ model ActivityLog {
   @@index([createdAt])
 }
 
+/// Single row (id 1). Changed only by scripts/event-mode.ts.
+model EventSettings {
+  id        Int      @id @default(1)
+  mode      String   @default("TEAMS") /// TEAMS | INDIVIDUAL
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
 model GameConfig {
   suspendInstances Boolean @default(false)
   instancePauseStartedAt DateTime?

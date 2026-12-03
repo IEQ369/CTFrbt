@@ -13,6 +13,13 @@ if (
 }
 
 async function main() {
+  // The sample accounts share a team, which an individual event forbids.
+  const settings = await prisma.eventSettings.findUnique({ where: { id: 1 } });
+  if (settings?.mode === "INDIVIDUAL") {
+    console.error("❌ Refusing to seed an individual event.");
+    process.exit(1);
+  }
+
   console.log("🌱 Seeding database...\n");
 
   // ── Admin user ──────────────────────────────────────────

@@ -11,6 +11,7 @@ const TABLES = [
   "LoginAttempt",
   "SiteConfig",
   "GameConfig",
+  "EventSettings",
   "ActivityLog",
   "Announcement",
   "UnlockCondition",
@@ -34,4 +35,6 @@ export async function resetDb() {
   await prisma.$executeRawUnsafe(
     `TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE;`,
   );
+  // The migration creates this row and nothing deletes it.
+  await prisma.eventSettings.create({ data: { id: 1 } });
 }

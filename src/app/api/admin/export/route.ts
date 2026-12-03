@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { lockEventMode } from "@/lib/event-mode";
 
 type Rec = Record<string, unknown>;
 type ImportBody = Partial<{
@@ -350,7 +351,12 @@ export async function POST(request: Request) {
       const imported: Record<string, unknown> = {};
 
       // --- Teams (upsert preserves IDs, merging into existing teams) ---
-      if (Array.isArray(teams) && teams.length > 0) {
+      // In an individual event teams are the participants' own units: an
+      // import must not create them, rename them or overwrite their score.
+      const individual = (await lockEventMode(tx)) === "INDIVIDUAL";
+      if (individual && Array.isArray(teams) && teams.length > 0) {
+        imported.skipped = ["teams"];
+      } else if (Array.isArray(teams) && teams.length > 0) {
         for (const team of teams) {
           const id = team.id as string;
           // Merge instead of blindly creating: match an existing team by id,

@@ -1,6 +1,7 @@
 import { blockDuringPause } from "@/lib/event-pause";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getEventMode } from "@/lib/event-mode";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getOrSet, CACHE_KEYS } from "@/lib/cache";
@@ -38,8 +39,11 @@ export async function GET() {
     cacheKey,
     isFrozen ? 86_400_000 : LEADERBOARD_TTL_MS, // Frozen: 24h (effectively permanent until restart)
     async () => {
+      const individual = (await getEventMode()) === "INDIVIDUAL";
       const [teams, correctSubs, multiFlagChallenges] = await Promise.all([
         prisma.team.findMany({
+          // Individual: admins do not compete and abandoned units stay hidden.
+          where: individual ? { members: { some: { isAdmin: false } } } : {},
           orderBy: { score: "desc" },
           include: {
             _count: { select: { members: true } },

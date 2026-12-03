@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { IndividualModeError, lockEventMode } from "@/lib/event-mode";
+import { AliasTakenError, createUnit, hasActivity } from "@/lib/participants";
 import bcrypt from "bcryptjs";
 import { withBcryptSlot, BcryptBusyError } from "@/lib/bcrypt-limit";
 import {
@@ -142,19 +144,36 @@ export async function PATCH(
     }
 
     const updatedUser = await prisma.$transaction(async (tx) => {
+      const individual = (await lockEventMode(tx)) === "INDIVIDUAL";
+      if (individual) {
+        const current = await tx.user.findUniqueOrThrow({ where: { id } });
+        // The form always sends both fields: only a real change is rejected.
+        if (
+          (teamIdValue !== undefined && teamIdValue !== current.teamId) ||
+          (typeof isTeamLeader === "boolean" &&
+            isTeamLeader !== current.isTeamLeader)
+        ) {
+          throw new IndividualModeError();
+        }
+        if (!current.teamId && isAdmin === false) {
+          await createUnit(tx, current);
+        }
+      }
       const updated = await tx.user.update({
         where: { id },
         data: {
           ...(name !== undefined && { name }),
           ...(typeof isAdmin === "boolean" && { isAdmin }),
-          ...(typeof isTeamLeader === "boolean" && {
-            isTeamLeader: isTeamLeader,
-          }),
-          ...(teamIdValue !== undefined && {
-            teamId: teamIdValue,
-            ...(user.isTeamLeader &&
-              teamIdValue === null && { isTeamLeader: false }),
-          }),
+          ...(!individual &&
+            typeof isTeamLeader === "boolean" && {
+              isTeamLeader: isTeamLeader,
+            }),
+          ...(!individual &&
+            teamIdValue !== undefined && {
+              teamId: teamIdValue,
+              ...(user.isTeamLeader &&
+                teamIdValue === null && { isTeamLeader: false }),
+            }),
           ...(hashedPassword !== undefined && { password: hashedPassword }),
         },
         select: {
@@ -188,6 +207,15 @@ export async function PATCH(
       return NextResponse.json(
         { error: "Server busy, please try again shortly" },
         { status: 503 },
+      );
+    }
+    if (error instanceof IndividualModeError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    if (error instanceof AliasTakenError) {
+      return NextResponse.json(
+        { error: "Alias already exists" },
+        { status: 409 },
       );
     }
     const err = error as { code?: string };
@@ -232,11 +260,18 @@ export async function DELETE(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    await prisma.$transaction([
-      prisma.submission.deleteMany({ where: { userId: id } }),
-      prisma.score.deleteMany({ where: { userId: id } }),
-      prisma.user.delete({ where: { id } }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      const individual = (await lockEventMode(tx)) === "INDIVIDUAL";
+      const { teamId } = await tx.user.findUniqueOrThrow({ where: { id } });
+      // A unit with history stays, hidden, and keeps its alias reserved so
+      // nobody inherits its flags.
+      const emptyUnit =
+        individual && teamId && !(await hasActivity(tx, teamId));
+      await tx.submission.deleteMany({ where: { userId: id } });
+      await tx.score.deleteMany({ where: { userId: id } });
+      await tx.user.delete({ where: { id } });
+      if (emptyUnit) await tx.team.delete({ where: { id: teamId } });
+    });
 
     return NextResponse.json({ message: "User deleted successfully" });
   } catch (error) {
