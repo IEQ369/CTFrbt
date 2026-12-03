@@ -55,6 +55,24 @@ async function dynamicChallenge(overrides = {}) {
   return challenge;
 }
 
+async function runningInstance() {
+  const { user, team } = await createUserWithTeam();
+  const challenge = await dynamicChallenge();
+  mockSession(user);
+  const name = `ctfrbt-${challenge.id}-${team.id}`;
+  await prisma.challengeInstance.create({
+    data: {
+      challengeId: challenge.id,
+      teamId: team.id,
+      state: "RUNNING",
+      containerId: name,
+      accessUrl: "http://localhost:24321/",
+      flag: "flag{keep}",
+    },
+  });
+  return { challenge, team };
+}
+
 describe("instance starts follow the event rules", () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -111,6 +129,41 @@ describe("instance starts follow the event rules", () => {
     expect(
       calls.filter((c) => c.method === "POST" && c.path === "/instances"),
     ).toHaveLength(1);
+  });
+});
+
+describe("an orchestrator that does not answer never removes an instance", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  for (const [name, answer] of [
+    ["a network cut", () => "fail" as const],
+    ["an engine error", () => json(502, { error: "engine down" })],
+  ] as const) {
+    it(`keeps it running after ${name}`, async () => {
+      const { challenge, team } = await runningInstance();
+      const calls = mockOrchestrator(answer);
+
+      const res = await GET(req(challenge.id, "GET"), params(challenge.id));
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { instance: { state: string } };
+      expect(body.instance.state).toBe("RUNNING");
+      expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+      const stored = await prisma.challengeInstance.findFirstOrThrow({
+        where: { teamId: team.id },
+      });
+      expect(stored).toMatchObject({
+        state: "RUNNING",
+        accessUrl: "http://localhost:24321/",
+      });
+    });
+  }
+
+  it("still stops an instance whose container is really gone", async () => {
+    const { challenge } = await runningInstance();
+    mockOrchestrator(() => json(404, { error: "instance not found" }));
+    const res = await GET(req(challenge.id, "GET"), params(challenge.id));
+    const body = (await res.json()) as { instance: { state: string } };
+    expect(body.instance.state).toBe("STOPPED");
   });
 });
 

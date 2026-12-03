@@ -137,18 +137,33 @@ export async function startInstance(
   }
 }
 
-export async function getInstance(
+/**
+ * What the orchestrator says about a container. "unreachable" is not
+ * "missing": a slow or restarting orchestrator must never make the platform
+ * tear down a player's instance.
+ */
+export type InstanceProbe =
+  | { kind: "found"; info: OrchestratorInstance }
+  | { kind: "missing" }
+  | { kind: "unreachable" };
+
+export async function probeInstance(
   containerId: string,
-): Promise<OrchestratorInstance | null> {
+): Promise<InstanceProbe> {
   try {
     const res = await fetch(
       `${ORCHESTRATOR_URL}/instances/${encodeURIComponent(containerId)}`,
-      { headers: headers(), cache: "no-store" },
+      {
+        headers: headers(),
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+      },
     );
-    if (!res.ok) return null;
-    return (await res.json()) as OrchestratorInstance;
+    if (res.status === 404) return { kind: "missing" };
+    if (!res.ok) return { kind: "unreachable" };
+    return { kind: "found", info: (await res.json()) as OrchestratorInstance };
   } catch {
-    return null;
+    return { kind: "unreachable" };
   }
 }
 

@@ -5,7 +5,11 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { Prisma, prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
-import { startInstance, getInstance, deleteInstance } from "@/lib/orchestrator";
+import {
+  startInstance,
+  probeInstance,
+  deleteInstance,
+} from "@/lib/orchestrator";
 import { isChallengeUnlockedForTeam } from "@/lib/unlock";
 import { computeExpiresAt } from "@/lib/instance-expiry";
 import { getGameWindowStatus } from "@/lib/game-window";
@@ -94,8 +98,12 @@ export async function GET(
     (instance.state === "STARTING" || instance.state === "RUNNING") &&
     instance.containerId
   ) {
-    const info = await getInstance(instance.containerId);
-    if (!info || info.state === "EXITED") {
+    const probe = await probeInstance(instance.containerId);
+    // No answer from the orchestrator: report the stored state unchanged.
+    if (probe.kind === "unreachable") {
+      return NextResponse.json({ instance: toResponse(instance) });
+    }
+    if (probe.kind === "missing" || probe.info.state === "EXITED") {
       await deleteInstance(instance.containerId);
       instance = await prisma.challengeInstance.update({
         where: { id: instance.id },
