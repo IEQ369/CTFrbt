@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { Prisma, prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
 import { startInstance, getInstance, deleteInstance } from "@/lib/orchestrator";
+import { isChallengeUnlockedForTeam } from "@/lib/unlock";
 import { computeExpiresAt } from "@/lib/instance-expiry";
 import { getGameWindowStatus } from "@/lib/game-window";
 import { sweepExpiredThrottled } from "@/lib/instance-sweeper";
@@ -132,13 +133,29 @@ export async function POST(
   if (gameStatus.state === "ended") {
     return NextResponse.json({ error: "The CTF has ended" }, { status: 403 });
   }
+  if (gameStatus.state === "not_started") {
+    return NextResponse.json(
+      { error: "The CTF hasn't started yet" },
+      { status: 403 },
+    );
+  }
 
   const challenge = await prisma.challenge.findUnique({
     where: { id },
     include: { containerConfig: true },
   });
-  if (!challenge) {
+  // Same rules as the challenge list and file downloads.
+  if (!challenge || !challenge.isActive) {
     return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
+  }
+  if (
+    !(await isChallengeUnlockedForTeam(
+      challenge.id,
+      challenge.isLocked,
+      actor.teamId,
+    ))
+  ) {
+    return NextResponse.json({ error: "Challenge is locked" }, { status: 403 });
   }
   const config = challenge.containerConfig;
   if (!config) {
