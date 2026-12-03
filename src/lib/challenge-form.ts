@@ -18,6 +18,10 @@ export interface ChallengeValues {
   isActive: boolean;
   flag: string;
   hints: HintValues[];
+  /** Dynamic only: each team gets its own flag (Willy's per-team flags). */
+  dynamicFlags: boolean;
+  /** Dynamic only: text inside the braces, stored with the container. */
+  flagContent: string;
 }
 
 export interface ChallengeSource {
@@ -29,6 +33,8 @@ export interface ChallengeSource {
   link?: string | null;
   isActive: boolean;
   flag?: string | null;
+  dynamicFlags?: boolean;
+  containerConfig?: { flagContent?: string | null } | null;
   hints?: {
     id: string;
     content: string;
@@ -49,7 +55,12 @@ export const EMPTY_CHALLENGE: ChallengeValues = {
   isActive: true,
   flag: "",
   hints: [],
+  dynamicFlags: false,
+  flagContent: "",
 };
+
+/** What the platform accepts inside the braces of a generated flag. */
+export const FLAG_CONTENT_RE = /^[a-zA-Z0-9_-]+$/;
 
 export function toValues(source: ChallengeSource): ChallengeValues {
   return {
@@ -61,6 +72,8 @@ export function toValues(source: ChallengeSource): ChallengeValues {
     link: source.link ?? "",
     isActive: source.isActive,
     flag: source.flag ?? "",
+    dynamicFlags: source.dynamicFlags ?? false,
+    flagContent: source.containerConfig?.flagContent ?? "",
     hints: (source.hints ?? []).map(({ id, content, cost, _count }) => ({
       id,
       content,
@@ -74,6 +87,7 @@ export function toValues(source: ChallengeSource): ChallengeValues {
 export function validateChallenge(
   values: ChallengeValues,
   needsFlag: boolean,
+  dynamic = false,
 ): { tab: ChallengeTab; message: string } | null {
   const general = (message: string) => ({ tab: "general" as const, message });
   const flag = (message: string) => ({ tab: "flag" as const, message });
@@ -87,6 +101,11 @@ export function validateChallenge(
   if (values.link && !/^https?:\/\/\S+$/i.test(values.link))
     return general("El enlace debe empezar con http:// o https://.");
   if (needsFlag && !values.flag.trim()) return flag("Escribe la flag.");
+  const content = values.flagContent.trim();
+  if (dynamic && content && !FLAG_CONTENT_RE.test(content))
+    return flag("El contenido de la flag solo admite letras, números, - y _.");
+  if (dynamic && !values.dynamicFlags && !content)
+    return flag("Escribe el contenido de la flag o activa la flag por equipo.");
   if (values.hints.some((hint) => !hint.content.trim()))
     return flag("Hay una pista sin texto.");
   if (values.hints.some((hint) => !validNumber(hint.cost)))
@@ -97,14 +116,21 @@ export function validateChallenge(
 /**
  * Body for the create and update endpoints. The flag is only sent when the
  * challenge has a single one: dynamic and multi-flag keep theirs elsewhere.
+ * The flag content goes to the container, never in this body.
  */
-export function toPayload(values: ChallengeValues, sendFlag: boolean) {
-  const { flag, hints, ...rest } = values;
+export function toPayload(
+  values: ChallengeValues,
+  sendFlag: boolean,
+  dynamic = false,
+) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { flag, hints, dynamicFlags, flagContent, ...rest } = values;
   return {
     ...rest,
     title: values.title.trim(),
     category: values.category.trim(),
     ...(sendFlag && { flag: flag.trim() }),
+    ...(dynamic && { dynamicFlags }),
     hints: hints.map(({ id, content, cost }) => ({
       ...(id && { id }),
       content,

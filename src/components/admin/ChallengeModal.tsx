@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
 import {
   EMPTY_CHALLENGE,
@@ -32,6 +32,11 @@ export interface ChallengeActions {
   onStopTest: (id: string) => void;
   onRebuild: (id: string, dockerfile: string) => Promise<string | null>;
   onSaveTtl: (id: string, ttlMinutes: number | null) => Promise<string | null>;
+  onSaveFlagContent: (
+    id: string,
+    flagContent: string | null,
+  ) => Promise<string | null>;
+  flagContentBusyId: string | null;
 }
 
 interface ChallengeModalProps extends ChallengeActions {
@@ -92,6 +97,7 @@ export default function ChallengeModal({
   onStopTest,
   onRebuild,
   onSaveTtl,
+  onSaveFlagContent,
 }: ChallengeModalProps) {
   const formId = useId();
   const [baseline, setBaseline] = useState<ChallengeValues>(() =>
@@ -109,6 +115,14 @@ export default function ChallengeModal({
   const [panelDirty, setPanelDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [flagPrefix, setFlagPrefix] = useState("flag");
+
+  useEffect(() => {
+    fetch("/api/game", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => setFlagPrefix(data.gameConfig?.flagPrefix ?? "flag"))
+      .catch(() => {});
+  }, []);
 
   const config = challenge?.containerConfig ?? null;
   const isDynamic = config !== null || mode === "dynamic";
@@ -148,12 +162,13 @@ export default function ChallengeModal({
     const needsImage = isDynamic && !config;
     const unfinished = pendingFiles.length > 0 || needsImage;
     const hidden = unfinished && (savedId === null || !baseline.isActive);
+    const creating = savedId === null;
     const payload = {
-      ...toPayload(values, hasSingleFlag),
+      ...toPayload(values, hasSingleFlag, isDynamic),
+      ...(creating && isDynamic && { mode: "dynamic" }),
       ...(hidden && { isActive: false }),
     };
 
-    const creating = savedId === null;
     const stored = creating
       ? await send("/api/admin/challenges", "POST", payload)
       : await send(`/api/admin/challenges/${savedId}`, "PUT", payload);
@@ -174,6 +189,14 @@ export default function ChallengeModal({
       const problem = await onRebuild(id, dockerfile);
       if (problem) throw new SaveError(problem, "container");
     }
+    // The content lives with the container, so it is saved once that exists.
+    const content = values.flagContent.trim();
+    if (isDynamic && content !== baseline.flagContent.trim()) {
+      const problem = await onSaveFlagContent(id, content || null);
+      if (problem) throw new SaveError(problem, "flag");
+      setBaseline((current) => ({ ...current, flagContent: content }));
+      setValues((current) => ({ ...current, flagContent: content }));
+    }
     if (hidden && values.isActive) {
       await send(`/api/admin/challenges/${id}`, "PUT", { isActive: true });
       setBaseline((current) => ({ ...current, isActive: true }));
@@ -185,7 +208,7 @@ export default function ChallengeModal({
     event.preventDefault();
     if (saving) return;
     const problem =
-      validateChallenge(values, hasSingleFlag) ??
+      validateChallenge(values, hasSingleFlag, isDynamic) ??
       (isDynamic && !config && !dockerfile.trim()
         ? { tab: "container" as const, message: "Escribe el Dockerfile." }
         : null);
@@ -422,6 +445,7 @@ export default function ChallengeModal({
                         className="form-input"
                         autoComplete="off"
                         spellCheck={false}
+                        placeholder={`${flagPrefix}{...}`}
                         value={values.flag}
                         onChange={(e) => set({ flag: e.target.value })}
                       />
@@ -429,9 +453,61 @@ export default function ChallengeModal({
                     "flag",
                   )}
                 {isDynamic && (
-                  <p className="modal-note">
-                    Cada equipo recibe su propia flag al iniciar la instancia.
-                  </p>
+                  <>
+                    {field(
+                      "Contenido de la flag",
+                      (id) => (
+                        <input
+                          id={id}
+                          className="form-input"
+                          autoComplete="off"
+                          spellCheck={false}
+                          placeholder={
+                            values.dynamicFlags
+                              ? "opcional"
+                              : "por ejemplo todo_estaba_en_las_cookies"
+                          }
+                          value={values.flagContent}
+                          onChange={(e) => set({ flagContent: e.target.value })}
+                        />
+                      ),
+                      "flag-content",
+                    )}
+                    <div className="modal-checks">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={values.dynamicFlags}
+                          onChange={(e) =>
+                            set({ dynamicFlags: e.target.checked })
+                          }
+                        />
+                        Flag por equipo
+                      </label>
+                    </div>
+                    <p className="modal-note">
+                      Quedará así:{" "}
+                      <code>
+                        {`${flagPrefix}{${values.flagContent.trim() || (values.dynamicFlags ? "" : "...")}${
+                          values.dynamicFlags
+                            ? `${values.flagContent.trim() ? "-" : ""}<azar>`
+                            : ""
+                        }}`}
+                      </code>
+                      .{" "}
+                      {values.dynamicFlags
+                        ? "Cada equipo recibe la suya al iniciar la instancia; la de otro no puntúa."
+                        : "Todos los equipos comparten la misma."}
+                    </p>
+                    {savedId &&
+                      (values.flagContent !== baseline.flagContent ||
+                        values.dynamicFlags !== baseline.dynamicFlags) && (
+                        <p className="modal-warning">
+                          Las flags ya entregadas no cambian; esto aplica a las
+                          nuevas.
+                        </p>
+                      )}
+                  </>
                 )}
                 {multipleFlags && !isDynamic && (
                   <p className="modal-note">

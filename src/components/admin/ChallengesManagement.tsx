@@ -10,6 +10,8 @@ interface ChallengesManagementProps extends ChallengeActions {
   categoryOptions: string[];
   onToggleChallenge: (id: string, isActive: boolean) => void;
   onDeleteChallenge: (id: string, title: string) => void;
+  onToggleDynamicFlags: (id: string, dynamicFlags: boolean) => Promise<void>;
+  dynamicFlagsBusyId: string | null;
 }
 
 export default function ChallengesManagement({
@@ -17,6 +19,8 @@ export default function ChallengesManagement({
   categoryOptions,
   onToggleChallenge,
   onDeleteChallenge,
+  onToggleDynamicFlags,
+  dynamicFlagsBusyId,
   ...actions
 }: ChallengesManagementProps) {
   // id null: the window is creating a challenge.
@@ -80,13 +84,31 @@ export default function ChallengesManagement({
               Status{getSortIndicator("status")}
             </th>
             <th>Container</th>
-            <th style={{ textAlign: "right", width: "290px" }}>Actions</th>
+            <th style={{ textAlign: "right", width: "430px" }}>Actions</th>
           </tr>
         </thead>
         <tbody>
           {sortedData.map((c) => (
             <tr key={c.id}>
-              <td style={{ fontWeight: 500 }}>{c.title}</td>
+              <td style={{ fontWeight: 500 }}>
+                {c.title}
+                {c.dynamicFlags && (
+                  <span
+                    title="Cada equipo tiene su propia flag"
+                    style={{
+                      marginLeft: "8px",
+                      fontSize: "11px",
+                      fontWeight: 400,
+                      fontFamily: "var(--font-mono)",
+                      color: "var(--accent)",
+                      border: "1px solid var(--accent)",
+                      padding: "1px 6px",
+                    }}
+                  >
+                    flag por equipo
+                  </span>
+                )}
+              </td>
               <td>{c.category}</td>
               <td style={{ textAlign: "right" }}>{c.points}</td>
               <td>{c.difficulty}</td>
@@ -132,6 +154,26 @@ export default function ChallengesManagement({
                   >
                     editar
                   </button>
+                  {(c.containerConfig || c.dynamicFlags) && (
+                    <button
+                      className={`btn btn-sm ${c.dynamicFlags ? "btn-selected" : ""}`}
+                      disabled={dynamicFlagsBusyId === c.id}
+                      title={
+                        c.dynamicFlags
+                          ? "Pasar a una sola flag para todos"
+                          : "Dar a cada equipo su propia flag"
+                      }
+                      onClick={() =>
+                        onToggleDynamicFlags(c.id, !c.dynamicFlags)
+                      }
+                    >
+                      {dynamicFlagsBusyId === c.id
+                        ? "…"
+                        : c.dynamicFlags
+                          ? "flag por equipo: sí"
+                          : "flag por equipo: no"}
+                    </button>
+                  )}
                   <button
                     className="btn btn-sm"
                     onClick={() => onToggleChallenge(c.id, c.isActive)}

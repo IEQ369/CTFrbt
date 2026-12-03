@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateDockerfile } from "@/lib/dockerfile";
+import { isFlagContent } from "@/lib/team-flag";
 import {
   deleteInstance,
   getBuild,
@@ -15,6 +16,7 @@ import { PUBLIC_DIR, storedFileName } from "@/lib/uploads";
 
 interface ContainerConfigResponse {
   dockerfile: string;
+  flagContent: string | null;
   ttlMinutes: number | null;
   buildState: string;
   buildId: string | null;
@@ -39,6 +41,7 @@ interface ChallengeFileInfo {
 
 function toResponse(config: {
   dockerfile: string;
+  flagContent: string | null;
   ttlMinutes: number | null;
   buildState: string;
   buildId: string | null;
@@ -54,6 +57,7 @@ function toResponse(config: {
 }): ContainerConfigResponse {
   return {
     dockerfile: config.dockerfile,
+    flagContent: config.flagContent,
     ttlMinutes: config.ttlMinutes,
     buildState: config.buildState,
     buildId: config.buildId,
@@ -85,11 +89,28 @@ export async function PUT(
     return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
   }
 
-  let body: { dockerfile?: string };
+  let body: { dockerfile?: string; flagContent?: string | null };
   try {
-    body = (await request.json()) as { dockerfile?: string };
+    body = (await request.json()) as {
+      dockerfile?: string;
+      flagContent?: string | null;
+    };
   } catch {
     return NextResponse.json({ error: "invalid JSON body" }, { status: 400 });
+  }
+
+  if (
+    body.flagContent !== undefined &&
+    body.flagContent !== null &&
+    !isFlagContent(body.flagContent)
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "flagContent must be letters, digits, - and _ (or null to clear)",
+      },
+      { status: 400 },
+    );
   }
 
   const validation = validateDockerfile(body.dockerfile ?? "");
@@ -108,12 +129,16 @@ export async function PUT(
   });
   const hasActiveImage = previous?.imageDigest != null;
 
+  const flagContentData =
+    body.flagContent !== undefined ? { flagContent: body.flagContent } : {};
+
   let config = await prisma.containerConfig.upsert({
     where: { challengeId: id },
     create: {
       challengeId: id,
       dockerfile: body.dockerfile as string,
       buildState: "QUEUED",
+      ...flagContentData,
     },
     update: hasActiveImage
       ? {
@@ -121,6 +146,7 @@ export async function PUT(
           pendingState: "BUILDING",
           pendingDigest: null,
           pendingLog: null,
+          ...flagContentData,
         }
       : {
           dockerfile: body.dockerfile as string,
@@ -130,6 +156,7 @@ export async function PUT(
           pendingState: null,
           pendingDigest: null,
           pendingLog: null,
+          ...flagContentData,
         },
   });
 
@@ -196,7 +223,8 @@ export async function PUT(
 }
 
 // PATCH /api/admin/challenges/[id]/container — set/clear the instance TTL (#7)
-// without touching the Dockerfile or triggering a build.
+// and/or the flag content (FIX-1.1) without touching the Dockerfile or
+// triggering a build.
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -217,9 +245,12 @@ export async function PATCH(
     );
   }
 
-  let body: { ttlMinutes?: number | null };
+  let body: { ttlMinutes?: number | null; flagContent?: string | null };
   try {
-    body = (await request.json()) as { ttlMinutes?: number | null };
+    body = (await request.json()) as {
+      ttlMinutes?: number | null;
+      flagContent?: string | null;
+    };
   } catch {
     return NextResponse.json({ error: "invalid JSON body" }, { status: 400 });
   }
@@ -230,23 +261,44 @@ export async function PATCH(
       { status: 400 },
     );
   }
-  const { ttlMinutes } = body;
+  const { ttlMinutes, flagContent } = body;
+  if (ttlMinutes === undefined && flagContent === undefined) {
+    return NextResponse.json(
+      { error: "ttlMinutes or flagContent is required" },
+      { status: 400 },
+    );
+  }
   if (
-    ttlMinutes === undefined ||
-    (ttlMinutes !== null &&
-      (!Number.isInteger(ttlMinutes) ||
-        ttlMinutes <= 0 ||
-        ttlMinutes > 2147483647))
+    ttlMinutes !== undefined &&
+    ttlMinutes !== null &&
+    (!Number.isInteger(ttlMinutes) ||
+      ttlMinutes <= 0 ||
+      ttlMinutes > 2147483647)
   ) {
     return NextResponse.json(
       { error: "ttlMinutes must be a positive integer or null" },
       { status: 400 },
     );
   }
+  if (flagContent !== undefined && flagContent !== null) {
+    if (typeof flagContent !== "string" || !isFlagContent(flagContent)) {
+      return NextResponse.json(
+        {
+          error:
+            "flagContent must be letters, digits, - and _ (or null to clear)",
+        },
+        { status: 400 },
+      );
+    }
+  }
+
+  const data: { ttlMinutes?: number | null; flagContent?: string | null } = {};
+  if (ttlMinutes !== undefined) data.ttlMinutes = ttlMinutes;
+  if (flagContent !== undefined) data.flagContent = flagContent;
 
   const updated = await prisma.containerConfig.update({
     where: { challengeId: id },
-    data: { ttlMinutes },
+    data,
   });
 
   return NextResponse.json({ config: toResponse(updated) });

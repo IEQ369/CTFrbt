@@ -341,6 +341,85 @@ export default function AdminDashboard() {
     }
   };
 
+  const [flagContentBusyId, setFlagContentBusyId] = useState<string | null>(
+    null,
+  );
+  const [dynamicFlagsBusyId, setDynamicFlagsBusyId] = useState<string | null>(
+    null,
+  );
+
+  const saveFlagContent = async (
+    challengeId: string,
+    flagContent: string | null,
+  ) => {
+    setFlagContentBusyId(challengeId);
+    try {
+      const res = await fetch(
+        `/api/admin/challenges/${challengeId}/container`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ flagContent }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to save flag content");
+        return data.error || "Failed to save flag content";
+      }
+      setChallenges((items) =>
+        items.map((item) =>
+          item.id === challengeId
+            ? { ...item, containerConfig: data.config }
+            : item,
+        ),
+      );
+      toast.success("Flag content saved");
+      return null;
+    } catch {
+      toast.error("Failed to save flag content");
+      return "Could not save flag content. Please retry.";
+    } finally {
+      setFlagContentBusyId(null);
+    }
+  };
+
+  const toggleDynamicFlags = async (
+    challengeId: string,
+    dynamicFlags: boolean,
+  ) => {
+    setDynamicFlagsBusyId(challengeId);
+    try {
+      const res = await fetch(`/api/admin/challenges/${challengeId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dynamicFlags }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to update the challenge");
+        return;
+      }
+      setChallenges((items) =>
+        items.map((item) =>
+          item.id === challengeId
+            ? {
+                ...item,
+                dynamicFlags: data.challenge?.dynamicFlags ?? item.dynamicFlags,
+              }
+            : item,
+        ),
+      );
+      toast.success(
+        dynamicFlags ? "Per-team flags enabled" : "Per-team flags disabled",
+      );
+    } catch {
+      toast.error("Network error");
+    } finally {
+      setDynamicFlagsBusyId(null);
+    }
+  };
+
   const createAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -575,6 +654,10 @@ export default function AdminDashboard() {
           onStopTest={stopTest}
           onRebuild={rebuildDockerfile}
           onSaveTtl={saveTtl}
+          onToggleDynamicFlags={toggleDynamicFlags}
+          dynamicFlagsBusyId={dynamicFlagsBusyId}
+          onSaveFlagContent={saveFlagContent}
+          flagContentBusyId={flagContentBusyId}
         />
       )}
 

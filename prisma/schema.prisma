@@ -46,6 +46,7 @@ model Team {
   activityLogs ActivityLog[]
   pointHistory TeamPointHistory[]
   instances    ChallengeInstance[]
+  teamFlags    TeamFlag[]
 }
 
 // ============================================
@@ -59,6 +60,7 @@ model Challenge {
   points           Int
   flag             String?           /// single-flag mode
   multipleFlags    Boolean           @default(false)
+  dynamicFlags     Boolean           @default(false) /// per-team generated flag (FIX-1.1)
   category         String
   difficulty       String
   isActive         Boolean           @default(true)
@@ -75,6 +77,7 @@ model Challenge {
   unlockConditions UnlockCondition[]
   containerConfig  ContainerConfig?
   instances        ChallengeInstance[]
+  teamFlags        TeamFlag[]
 
   @@index([category])
   @@index([isActive])
@@ -85,6 +88,7 @@ model Challenge {
 model ContainerConfig {
   challengeId String    @id
   dockerfile  String
+  flagContent String?   /// termino del admin para la flag generada (FIX-1.1)
   ttlMinutes  Int?      /// TTL de la instancia en minutos (null = fin de juego + holgura, #7)
   buildState  String    @default("QUEUED") /// QUEUED | BUILDING | READY | FAILED
   buildId     String?   /// id del build en el orquestador
@@ -137,6 +141,22 @@ model ChallengeInstance {
   @@unique([challengeId, teamId])
   @@index([state])
   @@index([expiresAt])
+  @@index([flag])
+}
+
+/// Flag generada por (reto, equipo) con el toggle de flags dinamicas (FIX-1.1).
+/// Agnostico del modo de reto: la emision la dispara el start (dinamico) o la
+/// ruta /flag (estatico); nunca rota.
+model TeamFlag {
+  id          String    @id @default(cuid())
+  challengeId String
+  teamId      String
+  flag        String
+  createdAt   DateTime  @default(now())
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  team        Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, teamId])
   @@index([flag])
 }
 
@@ -310,6 +330,7 @@ model GameConfig {
   isActive                Boolean   @default(true)
   registrationEnabled     Boolean   @default(true)
   leaderboardFreezeMinutes Int?      /// Minutes before endTime to freeze leaderboard for participants
+  flagPrefix        String?   /// prefijo de flag del evento (p. ej. "scesinoel"); null = "flag"
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
 }
