@@ -45,6 +45,15 @@ function uploadRequest(
 }
 
 /** multipart `POST /api/admin/challenges`: the creation form's shape. */
+/** `PUT /api/admin/challenges/[id]/container` with a Dockerfile payload. */
+function putRequest(dockerfile: string) {
+  return new Request("http://localhost/api/admin/challenges/x/container", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dockerfile }),
+  });
+}
+
 function createRequest(
   fields: Record<string, string>,
   files: Array<{ name: string; content: string }>,
@@ -577,5 +586,105 @@ describe("FIX-2 challenge file visibility", () => {
     expect(
       await prisma.challengeFile.findMany({ where: { name: "entrypoint.sh" } }),
     ).toHaveLength(0);
+  });
+
+  it("rejects a Dockerfile that copies an attachment, with no build queued", async () => {
+    await activeEvent();
+    const admin = await createAdminUser();
+    const challenge = await createChallenge();
+    cleanupDirs.push(uploadDirFor(challenge.id));
+
+    mockSession(admin);
+    const handout = await uploadFiles(
+      uploadRequest([{ name: "entrypoint.sh", content: "#!/bin/sh\n" }]),
+      params(challenge.id),
+    );
+    expect(handout.status).toBe(201);
+
+    const captured: OrchestratorCall = { parts: [], jsonPayload: null };
+    mockOrchestrator(captured);
+
+    const res = await putContainer(
+      putRequest("FROM alpine:3.20\nEXPOSE 22\nCOPY entrypoint.sh /\n"),
+      params(challenge.id),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain(
+      'Dockerfile copies "entrypoint.sh", which is not in the build context',
+    );
+    expect(captured.jsonPayload).toBeNull();
+    expect(
+      await prisma.containerConfig.findUnique({
+        where: { challengeId: challenge.id },
+      }),
+    ).toBeNull();
+  });
+
+  it("builds the same Dockerfile once the file is in the build context", async () => {
+    await activeEvent();
+    const admin = await createAdminUser();
+    const challenge = await createChallenge();
+    cleanupDirs.push(uploadDirFor(challenge.id));
+
+    mockSession(admin);
+    const handout = await uploadFiles(
+      uploadRequest([{ name: "entrypoint.sh", content: "#!/bin/sh\n" }]),
+      params(challenge.id),
+    );
+    expect(handout.status).toBe(201);
+
+    const rejected = await putContainer(
+      putRequest("FROM alpine:3.20\nEXPOSE 22\nCOPY entrypoint.sh /\n"),
+      params(challenge.id),
+    );
+    expect(rejected.status).toBe(400);
+
+    await prisma.challengeFile.update({
+      where: { id: (await handout.json()).files[0].id as string },
+      data: { visibility: "BUILD" },
+    });
+
+    const captured: OrchestratorCall = { parts: [], jsonPayload: null };
+    mockOrchestrator(captured);
+
+    const res = await putContainer(
+      putRequest("FROM alpine:3.20\nEXPOSE 22\nCOPY entrypoint.sh /\n"),
+      params(challenge.id),
+    );
+    expect(res.status).toBe(200);
+    expect(captured.parts).toContain("entrypoint.sh");
+    expect(
+      await prisma.containerConfig.findUnique({
+        where: { challengeId: challenge.id },
+      }),
+    ).not.toBeNull();
+  });
+
+  it("warns when a build context file is not copied by the Dockerfile", async () => {
+    await activeEvent();
+    const admin = await createAdminUser();
+    const challenge = await createChallenge();
+    cleanupDirs.push(uploadDirFor(challenge.id));
+
+    mockSession(admin);
+    const build = await uploadFiles(
+      uploadRequest(
+        [{ name: "server.bin", content: "scesinoel{secret}" }],
+        "BUILD",
+      ),
+      params(challenge.id),
+    );
+    expect(build.status).toBe(201);
+
+    mockOrchestrator({ parts: [], jsonPayload: null });
+
+    const res = await putContainer(
+      putRequest("FROM alpine:3.20\nEXPOSE 80\n"),
+      params(challenge.id),
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).warnings).toContain(
+      'build context file "server.bin" is not copied by the Dockerfile',
+    );
   });
 });

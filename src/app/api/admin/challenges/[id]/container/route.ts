@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { validateDockerfile } from "@/lib/dockerfile";
+import { validateCopySources, validateDockerfile } from "@/lib/dockerfile";
 import { isFlagContent } from "@/lib/team-flag";
 import {
   deleteInstance,
@@ -118,6 +118,22 @@ export async function PUT(
     );
   }
 
+  // Files that go into the build context; the Dockerfile can only COPY these.
+  const fileRows = await prisma.challengeFile.findMany({
+    where: { challengeId: id, visibility: "BUILD" },
+  });
+  const copyCheck = validateCopySources(
+    body.dockerfile as string,
+    fileRows.map(storedFileName),
+  );
+  if (copyCheck.errors.length > 0) {
+    return NextResponse.json(
+      { error: copyCheck.errors.join("; ") },
+      { status: 400 },
+    );
+  }
+  const warnings = [...validation.warnings, ...copyCheck.warnings];
+
   // Rolling rebuild (#4): if an image is already active (imageDigest),
   // keep it serving while the new build runs; only a first build moves
   // buildState out of READY.
@@ -157,15 +173,11 @@ export async function PUT(
         },
   });
 
-  // Gather the challenge's uploaded files so the Dockerfile can COPY them.
-  const fileRows = await prisma.challengeFile.findMany({
-    where: { challengeId: id, visibility: "BUILD" },
-  });
+  // Read each context file from disk (row.path is relative to public/).
   const buildFiles: Array<{ name: string; data: Buffer }> = [];
   for (const row of fileRows) {
     let data: Buffer;
     try {
-      // row.path is stored relative to public/ (see the download route).
       data = await readFile(path.join(PUBLIC_DIR, row.path));
     } catch {
       config = await prisma.containerConfig.update({
@@ -181,7 +193,7 @@ export async function PUT(
             },
       });
       return NextResponse.json(
-        { config: toResponse(config), warnings: validation.warnings },
+        { config: toResponse(config), warnings },
         { status: 500 },
       );
     }
@@ -201,7 +213,7 @@ export async function PUT(
         : { buildState: "FAILED", buildLog: started.error },
     });
     return NextResponse.json(
-      { config: toResponse(config), warnings: validation.warnings },
+      { config: toResponse(config), warnings },
       { status: 502 },
     );
   }
@@ -215,7 +227,7 @@ export async function PUT(
 
   return NextResponse.json({
     config: toResponse(config),
-    warnings: validation.warnings,
+    warnings,
   });
 }
 
