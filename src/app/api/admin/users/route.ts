@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { IndividualModeError } from "@/lib/event-mode";
+import { AliasTakenError, createAccount } from "@/lib/participants";
 import bcrypt from "bcryptjs";
 import { withBcryptSlot, BcryptBusyError } from "@/lib/bcrypt-limit";
 import { validateNewUserCredentials } from "@/lib/credentials-validation";
@@ -129,25 +131,23 @@ export async function POST(request: Request) {
       }
     }
 
-    const user = await prisma.user.create({
-      data: {
-        alias: trimmedAlias,
-        name: trimmedName,
-        password: hashedPassword,
-        isAdmin: isAdmin || false,
-        isTeamLeader: isTeamLeader || false,
-        ...(teamIdValue !== undefined && { teamId: teamIdValue }),
-      },
-      select: {
-        id: true,
-        alias: true,
-        name: true,
-        isAdmin: true,
-        isTeamLeader: true,
-        teamId: true,
-        createdAt: true,
-      },
+    const created = await createAccount({
+      alias: trimmedAlias,
+      name: trimmedName,
+      password: hashedPassword,
+      isAdmin: isAdmin || false,
+      isTeamLeader: isTeamLeader || false,
+      ...(teamIdValue !== undefined && { teamId: teamIdValue }),
     });
+    const user = {
+      id: created.id,
+      alias: created.alias,
+      name: created.name,
+      isAdmin: created.isAdmin,
+      isTeamLeader: created.isTeamLeader,
+      teamId: created.teamId,
+      createdAt: created.createdAt,
+    };
 
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
@@ -155,6 +155,15 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Server busy, please try again shortly" },
         { status: 503 },
+      );
+    }
+    if (error instanceof IndividualModeError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    if (error instanceof AliasTakenError) {
+      return NextResponse.json(
+        { error: "Alias already exists" },
+        { status: 409 },
       );
     }
     const err = error as { code?: string };

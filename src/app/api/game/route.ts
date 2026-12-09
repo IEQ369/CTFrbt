@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getEventMode } from "@/lib/event-mode";
 
 // GET /api/game - Public endpoint to get game config
 export async function GET() {
   try {
+    const mode = await getEventMode();
     const config = await prisma.gameConfig.findFirst({
       orderBy: { createdAt: "desc" },
     });
@@ -11,6 +13,7 @@ export async function GET() {
     return NextResponse.json(
       {
         serverNow: new Date().toISOString(),
+        mode,
         gameConfig: config
           ? {
               startTime: config.startTime.toISOString(),

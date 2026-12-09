@@ -100,6 +100,11 @@ const MESSAGES: Record<string, string> = {
     "El Dockerfile necesita una instrucción FROM.",
   "Dockerfile must declare exactly one EXPOSE port":
     "El Dockerfile debe declarar un solo puerto con EXPOSE.",
+  "purpose must be ATTACHMENT or BUILD": "El tipo de archivo no es válido.",
+  "visibility must be ATTACHMENT or BUILD": "El tipo de archivo no es válido.",
+  "File is not available": "El archivo no está disponible.",
+  "Not available in an individual event":
+    "No está disponible en un evento individual.",
   "EXPOSE port must be numeric": "El puerto de EXPOSE debe ser un número.",
   "EXPOSE port must be between 1 and 65535":
     "El puerto de EXPOSE debe estar entre 1 y 65535.",
@@ -186,6 +191,15 @@ const PATTERNS: [RegExp, (...values: string[]) => string][] = [
   [
     /^Too many files \(max (\d+) per challenge\)$/,
     (max) => `Demasiados archivos (máximo ${max} por reto).`,
+  ],
+  [
+    /^Dockerfile copies "(.+)", which is not in the build context$/,
+    (source) =>
+      `El Dockerfile copia «${source}», que no está entre los archivos de la imagen.`,
+  ],
+  [
+    /^build context file "(.+)" is not copied by the Dockerfile$/,
+    (name) => `El Dockerfile no copia el archivo de la imagen «${name}».`,
   ],
   [
     /^orchestrator unreachable: ([\s\S]*)$/,

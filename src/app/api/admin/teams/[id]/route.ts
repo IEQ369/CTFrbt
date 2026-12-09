@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { IndividualModeError, lockEventMode } from "@/lib/event-mode";
 
 // PATCH /api/admin/teams/[id] - Update team name
 export async function PATCH(
@@ -70,28 +71,41 @@ export async function PATCH(
       }
     }
 
-    const updatedTeam = await prisma.team.update({
-      where: { id },
-      data: {
-        ...(name !== undefined && { name }),
-        ...(icon !== undefined && { icon }),
-        ...(color !== undefined && { color }),
-        ...(code !== undefined && { code }),
-      },
-      select: {
-        id: true,
-        name: true,
-        code: true,
-        icon: true,
-        color: true,
-        score: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+    const updatedTeam = await prisma.$transaction(async (tx) => {
+      // A unit is always named after its owner.
+      if (
+        (await lockEventMode(tx)) === "INDIVIDUAL" &&
+        ((name !== undefined && name !== team.name) ||
+          (code !== undefined && code !== team.code))
+      ) {
+        throw new IndividualModeError();
+      }
+      return tx.team.update({
+        where: { id },
+        data: {
+          ...(name !== undefined && { name }),
+          ...(icon !== undefined && { icon }),
+          ...(color !== undefined && { color }),
+          ...(code !== undefined && { code }),
+        },
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          icon: true,
+          color: true,
+          score: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
     });
 
     return NextResponse.json({ team: updatedTeam });
   } catch (error) {
+    if (error instanceof IndividualModeError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     const err = error as { code?: string };
     if (err.code === "P2002") {
       return NextResponse.json(
@@ -133,17 +147,26 @@ export async function DELETE(
     // and activity logs reference the team with RESTRICT semantics, so they
     // must be deleted explicitly. Point history cascades on delete. Members
     // keep their accounts, detached from the team.
-    await prisma.$transaction([
-      prisma.submission.deleteMany({ where: { teamId: id } }),
-      prisma.score.deleteMany({ where: { teamId: id } }),
-      prisma.teamHint.deleteMany({ where: { teamId: id } }),
-      prisma.activityLog.deleteMany({ where: { teamId: id } }),
-      prisma.user.updateMany({ where: { teamId: id }, data: { teamId: null } }),
-      prisma.team.delete({ where: { id } }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      if ((await lockEventMode(tx)) === "INDIVIDUAL") {
+        throw new IndividualModeError();
+      }
+      await tx.submission.deleteMany({ where: { teamId: id } });
+      await tx.score.deleteMany({ where: { teamId: id } });
+      await tx.teamHint.deleteMany({ where: { teamId: id } });
+      await tx.activityLog.deleteMany({ where: { teamId: id } });
+      await tx.user.updateMany({
+        where: { teamId: id },
+        data: { teamId: null },
+      });
+      await tx.team.delete({ where: { id } });
+    });
 
     return NextResponse.json({ message: "Team deleted successfully" });
   } catch (error) {
+    if (error instanceof IndividualModeError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     console.error("Error deleting team:", error);
     return NextResponse.json(
       { error: "Internal server error" },

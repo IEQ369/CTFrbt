@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import ExpiryCountdown from "@/components/ExpiryCountdown";
 import type { ChallengeSource } from "@/lib/challenge-form";
+import type { ChallengeFileInfo, FileVisibility } from "@/lib/uploads";
+
+export type { ChallengeFileInfo, FileVisibility };
 
 export interface ChallengeContainerConfig {
   dockerfile: string;
@@ -18,15 +21,6 @@ export interface ChallengeContainerConfig {
   testState: string | null;
   testAccessUrl: string | null;
   testExpiresAt: string | null;
-}
-
-export interface ChallengeFileInfo {
-  id: string;
-  name: string;
-  path: string;
-  size: number;
-  /** Only some endpoints send it; see storedNameOf. */
-  storedName?: string;
 }
 
 export interface Challenge {
@@ -48,9 +42,15 @@ export interface Challenge {
   _count: { submissions: number };
 }
 
-/** Name the file has on disk, which is the one the Dockerfile must COPY. */
-const storedNameOf = (file: ChallengeFileInfo) =>
-  file.storedName ?? file.path.split("/").pop() ?? file.name;
+/** Files of one visibility that belong to a challenge. */
+export function filesFor(
+  challenge: Challenge,
+  visibility: FileVisibility,
+): ChallengeFileInfo[] {
+  return (challenge.files ?? []).filter(
+    (file) => file.visibility === visibility,
+  );
+}
 
 export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -59,20 +59,31 @@ export function formatSize(bytes: number): string {
 }
 
 /**
- * Files of a saved challenge: downloads and, if dynamic, build context.
+ * Files of one visibility of a saved challenge: player downloads
+ * (ATTACHMENT) or, for a dynamic challenge, the image build context (BUILD).
  */
 export function ChallengeFilesPanel({
   challenge,
+  purpose,
+  title,
+  hint,
   uploading,
   onUploadFiles,
   onDeleteFile,
 }: {
   challenge: Challenge;
+  purpose: FileVisibility;
+  title: string;
+  hint: string;
   uploading: boolean;
-  onUploadFiles: (challengeId: string, files: File[]) => Promise<string | null>;
+  onUploadFiles: (
+    challengeId: string,
+    files: File[],
+    purpose: FileVisibility,
+  ) => Promise<string | null>;
   onDeleteFile: (challengeId: string, fileId: string) => void;
 }) {
-  const files = challenge.files ?? [];
+  const files = filesFor(challenge, purpose);
   return (
     <div style={{ padding: "10px" }}>
       <div
@@ -83,7 +94,7 @@ export function ChallengeFilesPanel({
           marginBottom: "6px",
         }}
       >
-        <span style={{ fontSize: "12px", fontWeight: 600 }}>Archivos</span>
+        <span style={{ fontSize: "12px", fontWeight: 600 }}>{title}</span>
         <label
           className="btn btn-sm"
           style={{ cursor: uploading ? "default" : "pointer", margin: 0 }}
@@ -96,7 +107,8 @@ export function ChallengeFilesPanel({
             disabled={uploading}
             onChange={(e) => {
               const picked = Array.from(e.target.files ?? []);
-              if (picked.length > 0) void onUploadFiles(challenge.id, picked);
+              if (picked.length > 0)
+                void onUploadFiles(challenge.id, picked, purpose);
               e.target.value = "";
             }}
           />
@@ -109,9 +121,7 @@ export function ChallengeFilesPanel({
           marginBottom: "8px",
         }}
       >
-        {challenge.containerConfig
-          ? "El Dockerfile debe usar COPY con estos nombres exactos."
-          : "Los participantes pueden descargarlos."}
+        {hint}
       </div>
       {files.length === 0 ? (
         <span style={{ fontSize: "12px", color: "var(--fg-dim)" }}>
@@ -130,7 +140,7 @@ export function ChallengeFilesPanel({
             }}
           >
             <span style={{ fontFamily: "var(--font-mono)" }} title={file.name}>
-              {storedNameOf(file)}
+              {file.storedName}
             </span>
             <span style={{ color: "var(--fg-dim)" }}>
               {formatSize(file.size)}
