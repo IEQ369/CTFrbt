@@ -18,6 +18,7 @@ import AnnouncementsView, { type Announcement } from "./AnnouncementsView";
 import FleetView from "./FleetView";
 import ChallengesManagement from "./ChallengesManagement";
 import type { Challenge } from "./ChallengePanels";
+import type { FileVisibility } from "@/lib/uploads";
 
 export default function AdminDashboard() {
   const { data: session, status } = useSession();
@@ -170,11 +171,13 @@ export default function AdminDashboard() {
   const uploadFiles = async (
     challengeId: string,
     files: File[],
+    purpose: FileVisibility,
   ): Promise<string | null> => {
     setUploadingId(challengeId);
     try {
       for (const file of files) {
         const formData = new FormData();
+        formData.append("purpose", purpose);
         formData.append("file", file);
         const res = await fetch(`/api/admin/challenges/${challengeId}/files`, {
           method: "POST",

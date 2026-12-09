@@ -18,6 +18,7 @@ import {
   formatSize,
   TestInstancePanel,
   type Challenge,
+  type FileVisibility,
 } from "./ChallengePanels";
 
 export interface ChallengeActions {
@@ -26,7 +27,11 @@ export interface ChallengeActions {
   rebuildBusyId: string | null;
   ttlBusyId: string | null;
   onReload: () => Promise<void>;
-  onUploadFiles: (id: string, files: File[]) => Promise<string | null>;
+  onUploadFiles: (
+    id: string,
+    files: File[],
+    purpose: FileVisibility,
+  ) => Promise<string | null>;
   onDeleteFile: (id: string, fileId: string) => void;
   onStartTest: (id: string) => void;
   onStopTest: (id: string) => void;
@@ -126,6 +131,9 @@ export default function ChallengeModal({
 
   const config = challenge?.containerConfig ?? null;
   const isDynamic = config !== null || mode === "dynamic";
+  // Files picked before the first save: build context for a dynamic
+  // challenge, downloads otherwise.
+  const pendingPurpose: FileVisibility = isDynamic ? "BUILD" : "ATTACHMENT";
   const multipleFlags = challenge?.multipleFlags ?? false;
   const hasSingleFlag = !isDynamic && !multipleFlags;
   const solved = (challenge?._count.submissions ?? 0) > 0;
@@ -181,7 +189,7 @@ export default function ChallengeModal({
     }
 
     for (const file of pendingFiles) {
-      const problem = await onUploadFiles(id, [file]);
+      const problem = await onUploadFiles(id, [file], pendingPurpose);
       if (problem) throw new SaveError(problem, "files");
       setPendingFiles((files) => files.filter((f) => f !== file));
     }
@@ -584,15 +592,23 @@ export default function ChallengeModal({
           </form>
 
           <div hidden={tab !== "files"}>
-            {isDynamic && (
-              <p className="modal-warning">
-                Por ahora los participantes también pueden descargar estos
-                archivos. No subas aquí soluciones ni secretos.
-              </p>
+            {challenge && isDynamic && (
+              <ChallengeFilesPanel
+                challenge={challenge}
+                purpose="BUILD"
+                title="Archivos de la imagen"
+                hint="Solo los usa el Dockerfile, con COPY y estos nombres exactos. Los participantes no los ven."
+                uploading={uploadingId === challenge.id}
+                onUploadFiles={onUploadFiles}
+                onDeleteFile={onDeleteFile}
+              />
             )}
             {challenge && (
               <ChallengeFilesPanel
                 challenge={challenge}
+                purpose="ATTACHMENT"
+                title="Adjuntos"
+                hint="Los participantes los descargan desde el reto."
                 uploading={uploadingId === challenge.id}
                 onUploadFiles={onUploadFiles}
                 onDeleteFile={onDeleteFile}
@@ -600,7 +616,11 @@ export default function ChallengeModal({
             )}
             {(!challenge || pendingFiles.length > 0) && (
               <div style={{ marginBottom: "14px" }}>
-                <p className="modal-note">Se subirán al guardar el reto.</p>
+                <p className="modal-note">
+                  {isDynamic
+                    ? "Se subirán al guardar el reto, como archivos de la imagen: el participante no los ve. Los adjuntos se agregan después de guardar."
+                    : "Se subirán al guardar el reto, como adjuntos para los participantes."}
+                </p>
                 {pendingFiles.map((file, index) => (
                   <div key={`${file.name}-${index}`} className="modal-file">
                     <span>
