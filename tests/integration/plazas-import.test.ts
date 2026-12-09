@@ -1,11 +1,14 @@
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
+import AdmZip from "adm-zip";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../helpers/db";
 import { createChallenge } from "../helpers/factories";
-import type { PlazaPackage } from "@/lib/plaza-package";
+import { PACKAGE_FORMAT, type PlazaPackage } from "@/lib/plaza-package";
 import { applyImport, planImport } from "@/lib/plazas";
 
 const sha = (data: Buffer) => createHash("sha256").update(data).digest("hex");
@@ -335,4 +338,84 @@ describe("plazas import", () => {
       files: 2,
     });
   });
+});
+
+describe("plazas-import command", () => {
+  const run = promisify(execFile);
+
+  function packageZip(): Buffer {
+    const pkg = makePackage();
+    const out = new AdmZip();
+    const manifest = {
+      formato: PACKAGE_FORMAT,
+      prefijo: pkg.prefix,
+      plazas: pkg.plazas,
+      retos: pkg.challenges.map((c) => ({
+        id: c.id,
+        tipo: c.kind,
+        titulo: c.title,
+        descripcion: c.description,
+        categoria: c.category,
+        dificultad: c.difficulty,
+        puntos: c.points,
+      })),
+      asignaciones: pkg.assignments.map((a) => ({
+        plaza: a.plaza,
+        reto: a.challengeId,
+        flag: a.flag,
+        archivos: a.files.map((f) => {
+          const ruta = `plazas/p000${a.plaza}/${a.challengeId}/${f.name}`;
+          out.addFile(ruta, f.data);
+          return { nombre: f.name, ruta, sha256: f.sha256, tamano: f.size };
+        }),
+      })),
+    };
+    out.addFile("manifiesto.json", Buffer.from(JSON.stringify(manifest)));
+    return out.toBuffer();
+  }
+
+  async function command(...args: string[]) {
+    return run(
+      process.execPath,
+      ["--import", "tsx", "scripts/plazas-import.ts", ...args],
+      { env: { ...process.env, PLAZAS_DIR: dir } },
+    );
+  }
+
+  it("checks, shows the plan and imports only with --apply, never printing a flag", async () => {
+    const zipPath = path.join(dir, "paquete.zip");
+    await writeFile(zipPath, packageZip());
+
+    const dry = await command(zipPath);
+    expect(dry.stdout).toContain("Paquete correcto: 2 retos × 2 plazas");
+    expect(dry.stdout).toContain("Para importar, repite con --apply");
+    expect(await prisma.plaza.count()).toBe(0);
+
+    const applied = await command(zipPath, "--apply");
+    expect(applied.stdout).toContain("Listo: paquete importado.");
+    expect(await counts()).toEqual({
+      challenges: 2,
+      plazas: 2,
+      flags: 4,
+      files: 2,
+    });
+
+    const again = await command(zipPath, "--apply");
+    expect(again.stdout).toContain(
+      "Ya estaba todo importado. No se cambió nada.",
+    );
+
+    for (const output of [dry, applied, again]) {
+      expect(output.stdout + output.stderr).not.toContain("scesinoel{");
+    }
+  }, 60_000);
+
+  it("explains a damaged package and changes nothing", async () => {
+    const zipPath = path.join(dir, "paquete.zip");
+    await writeFile(zipPath, "no soy un zip");
+    const failed = await command(zipPath, "--apply").catch((error) => error);
+    expect(failed.code).toBe(1);
+    expect(failed.stderr).toContain("Paquete no válido: no es un ZIP legible");
+    expect(await prisma.plaza.count()).toBe(0);
+  }, 60_000);
 });
