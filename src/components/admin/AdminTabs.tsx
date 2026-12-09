@@ -10,6 +10,7 @@ interface AdminTabsProps {
 const tabs = [
   { id: "challenges", label: "Challenges" },
   { id: "fleet", label: "Fleet" },
+  { id: "plazas", label: "Plazas" },
   { id: "users", label: "Users" },
   { id: "teams", label: "Teams" },
   { id: "submissions", label: "Submissions" },
