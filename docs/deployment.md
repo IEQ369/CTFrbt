@@ -146,6 +146,22 @@ podman compose -f docker-compose.prod.yml exec app rm /tmp/paquete.zip
   outside `public/`. The admin backup does not include them: keep the
   package itself, which holds every flag, somewhere private.
 
+### Giving each participant a seat
+
+The event must be in individual mode. When the sign-ups close, give every
+participant without a seat the next free one; its flags become theirs:
+
+```bash
+podman compose -f docker-compose.prod.yml exec -u nextjs app tsx scripts/plazas-assign.ts
+podman compose -f docker-compose.prod.yml exec -u nextjs app tsx scripts/plazas-assign.ts --apply
+```
+
+- Run it again for late sign-ups, or after importing a new challenge: it
+  only adds what is missing.
+- A seat is given once. If its participant is deleted, it stays used.
+- It refuses, changing nothing, if there are fewer free seats than
+  participants waiting: generate and import more first.
+
 ## Operating the host during an event
 
 - **Fleet tab** (admin): live table of every instance (state, address,
