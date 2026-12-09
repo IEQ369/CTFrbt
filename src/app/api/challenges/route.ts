@@ -156,8 +156,14 @@ export async function GET() {
     }
   >();
 
+  // Files of the participant's own seat (generator challenges), per challenge.
+  const seatFilesByChallenge = new Map<
+    string,
+    { id: string; name: string; size: number }[]
+  >();
+
   if (session?.user?.teamId) {
-    const [solvedSubmissions, teamInstances] = await Promise.all([
+    const [solvedSubmissions, teamInstances, seatFiles] = await Promise.all([
       prisma.submission.findMany({
         where: {
           teamId: session.user.teamId,
@@ -178,7 +184,17 @@ export async function GET() {
           portMap: true,
         },
       }),
+      prisma.plazaFile.findMany({
+        where: { plaza: { teamId: session.user.teamId } },
+        select: { id: true, name: true, size: true, challengeId: true },
+        orderBy: { name: "asc" },
+      }),
     ]);
+    for (const { challengeId, ...file } of seatFiles) {
+      const list = seatFilesByChallenge.get(challengeId) ?? [];
+      list.push(file);
+      seatFilesByChallenge.set(challengeId, list);
+    }
     solvedChallengeIds = [
       ...new Set(solvedSubmissions.map((s) => s.challengeId)),
     ];
@@ -230,7 +246,12 @@ export async function GET() {
       solveCount: solveCounts[challenge.id] ?? 0,
       multipleFlags: challenge.multipleFlags,
       link: isLocked ? null : challenge.link,
-      files: isLocked ? [] : challenge.files,
+      files: isLocked
+        ? []
+        : [
+            ...challenge.files,
+            ...(seatFilesByChallenge.get(challenge.id) ?? []),
+          ],
       // Dynamic-challenge data (#5): the instance panel only renders for
       // dynamic challenges of a team; static ones are untouched.
       isDynamic: challenge.containerConfig !== null,
