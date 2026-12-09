@@ -5,12 +5,14 @@ vi.mock("next-auth", () => ({
 import { describe, expect, it, vi } from "vitest";
 import { GET as listPlazas } from "@/app/api/admin/plazas/route";
 import { GET as showPlaza } from "@/app/api/admin/plazas/[number]/route";
+import { POST as submit } from "@/app/api/submissions/route";
 import { prisma } from "../helpers/db";
 import {
   createAdminUser,
   createChallenge,
   createUserWithTeam,
   mockSession,
+  setGameConfig,
 } from "../helpers/factories";
 
 const imported = (sourceId: string, title: string) =>
@@ -118,5 +120,32 @@ describe("admin plazas", () => {
     mockSession(user);
     expect((await listPlazas()).status).toBe(403);
     expect((await show("1")).status).toBe(403);
+  });
+});
+
+describe("participant without a seat", () => {
+  it("is told in Spanish to ask an organizer, not that the flag is wrong", async () => {
+    await setGameConfig(
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() + 3_600_000),
+    );
+    const { forense } = await seats();
+    const { user } = await createUserWithTeam();
+    mockSession(user);
+    const res = await submit(
+      new Request("http://localhost/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeId: forense.id,
+          flag: "scesinoel{inventada}",
+        }),
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error:
+        "Todavía no tienes una flag asignada para este reto. Avisa a un organizador.",
+    });
   });
 });
