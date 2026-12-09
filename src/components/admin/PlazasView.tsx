@@ -31,7 +31,8 @@ const MISSING = { color: "#e5484d" };
 const seatName = (n: number) => `p${String(n).padStart(4, "0")}`;
 
 /**
- * Generator seats, one row each. Flags stay out of the table: they are
+ * Generator seats ("plazas"), shown as «variantes»: each participant's own
+ * version of the challenges. One row each. Flags stay out of the table: they are
  * shown one by one in a seat's detail, to answer a claim.
  */
 export default function PlazasView() {
@@ -53,7 +54,7 @@ export default function PlazasView() {
       setRows(data.plazas);
       setChallenges(data.challenges);
     } catch {
-      toast.error("No se pudieron cargar las plazas");
+      toast.error("No se pudieron cargar las variantes");
     } finally {
       setLoading(false);
     }
@@ -72,7 +73,7 @@ export default function PlazasView() {
       setShown(new Set());
       setOpen((await res.json()) as PlazaDetail);
     } catch {
-      toast.error("No se pudo abrir la plaza");
+      toast.error("No se pudo abrir la variante");
     }
   };
 
@@ -100,12 +101,12 @@ export default function PlazasView() {
         }}
       >
         <h2 style={{ fontSize: "16px", fontWeight: 600 }}>
-          Plazas ({taken} asignadas, {rows.length - taken} libres)
+          Variantes ({taken} asignadas, {rows.length - taken} libres)
         </h2>
         <input
           className="form-input"
-          placeholder="Buscar alias o plaza"
-          aria-label="Buscar alias o plaza"
+          placeholder="Buscar alias o variante"
+          aria-label="Buscar alias o variante"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ width: "220px", marginLeft: "auto" }}
@@ -115,7 +116,7 @@ export default function PlazasView() {
       <table className="table">
         <thead>
           <tr>
-            <th>Plaza</th>
+            <th>Variante</th>
             <th>Participante</th>
             <th>Asignada</th>
             <th>Flags</th>
@@ -127,7 +128,7 @@ export default function PlazasView() {
             <tr>
               <td colSpan={5} style={{ textAlign: "center", opacity: 0.6 }}>
                 {rows.length === 0
-                  ? "Todavía no hay plazas: importa un paquete del generador."
+                  ? "Todavía no hay variantes: importa un paquete del generador."
                   : "Nada coincide con la búsqueda."}
               </td>
             </tr>
@@ -137,7 +138,7 @@ export default function PlazasView() {
               key={r.number}
               onClick={() => openSeat(r.number)}
               style={{ cursor: "pointer" }}
-              title="Ver el detalle de la plaza"
+              title="Ver el detalle de la variante"
             >
               <td>{seatName(r.number)}</td>
               <td style={r.team ? undefined : { opacity: 0.6 }}>
@@ -158,7 +159,7 @@ export default function PlazasView() {
 
       {open && (
         <AdminModal
-          title={`Plaza ${seatName(open.number)} · ${open.team?.name ?? "sin participante"}`}
+          title={`Variante ${seatName(open.number)} · ${open.team?.name ?? "sin participante"}`}
           onClose={() => setOpen(null)}
         >
           {(close) => (
