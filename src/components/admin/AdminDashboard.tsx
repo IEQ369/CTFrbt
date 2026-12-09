@@ -346,6 +346,9 @@ export default function AdminDashboard() {
       }
 
       toast.success("Dockerfile guardado, reconstruyendo la imagen");
+      for (const warning of data.warnings ?? []) {
+        toast(`Dockerfile: ${serverMessage(warning)}`, { icon: "⚠️" });
+      }
       return null;
     } catch {
       toast.error("No se pudo guardar el Dockerfile");

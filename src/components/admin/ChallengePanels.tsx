@@ -23,7 +23,6 @@ export interface ChallengeContainerConfig {
   testExpiresAt: string | null;
 }
 
-
 export interface Challenge {
   id: string;
   title: string;
