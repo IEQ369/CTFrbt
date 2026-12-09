@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  getEventMode,
+  IndividualModeError,
+  lockEventMode,
+} from "@/lib/event-mode";
 import crypto from "crypto";
 
 const MAX_TEAM_MEMBERS = 4;
@@ -132,6 +137,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if ((await getEventMode()) === "INDIVIDUAL") {
+    return NextResponse.json(
+      { error: new IndividualModeError().message },
+      { status: 409 },
+    );
+  }
+
   const currentUser = await prisma.user.findUnique({
     where: { id: session.user.id },
   });
@@ -173,6 +185,9 @@ export async function POST(request: Request) {
     let team: { id: string; name: string; code: string };
     try {
       team = await prisma.$transaction(async (tx) => {
+        if ((await lockEventMode(tx)) === "INDIVIDUAL") {
+          throw new IndividualModeError();
+        }
         const created = await tx.team.create({
           data: { name: trimmedName, code, color },
         });
@@ -200,6 +215,9 @@ export async function POST(request: Request) {
           { error: "You are already in a team" },
           { status: 400 },
         );
+      }
+      if (error instanceof IndividualModeError) {
+        return NextResponse.json({ error: error.message }, { status: 409 });
       }
       console.error("Team creation error:", error);
       return NextResponse.json(
@@ -250,6 +268,9 @@ export async function POST(request: Request) {
     try {
       joinedTeam = await prisma.$transaction(
         async (tx) => {
+          if ((await lockEventMode(tx)) === "INDIVIDUAL") {
+            throw new IndividualModeError();
+          }
           const team = await tx.team.findUnique({
             where: { code: teamCode.trim() },
             include: { members: { select: { id: true } } },
@@ -287,7 +308,9 @@ export async function POST(request: Request) {
           { error: "You are already in a team" },
           { status: 400 },
         );
-      } else if (err.code === "P2034") {
+      } else if (error instanceof IndividualModeError) {
+        return NextResponse.json({ error: error.message }, { status: 409 });
+      } else if (err.code === "P2034" || err.code === "P2010") {
         return NextResponse.json(
           { error: "Please try again" },
           { status: 409 },
