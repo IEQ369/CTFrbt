@@ -335,6 +335,9 @@ export default function AdminDashboard() {
       }
 
       toast.success("Dockerfile saved — rebuilding image");
+      for (const warning of data.warnings ?? []) {
+        toast(`Dockerfile: ${warning}`, { icon: "⚠️" });
+      }
       return null;
     } catch {
       toast.error("Failed to save Dockerfile");
