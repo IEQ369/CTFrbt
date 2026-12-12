@@ -35,7 +35,7 @@ export default async function RootLayout({
   const theme = activeTheme();
 
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme ?? undefined}>
       <body className={`${robotoMono.variable} ${inter.variable}`}>
         <Providers session={session}>
           <Background3D />
