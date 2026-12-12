@@ -263,7 +263,18 @@ function InstancePanel({
               color: "var(--fg-muted)",
             }}
           >
-            {hostPortFromUrl(live.accessUrl)}
+            {live.containerPort === 22 ? (
+              hostPortFromUrl(live.accessUrl)
+            ) : (
+              <a
+                href={live.accessUrl}
+                target="_blank"
+                rel="noreferrer"
+                style={{ color: "var(--accent)", textDecoration: "underline" }}
+              >
+                {hostPortFromUrl(live.accessUrl)}
+              </a>
+            )}
             {live.containerPort === 22 && live.sshUser && live.sshPass && (
               <span style={{ color: "var(--fg-dim)" }}>
                 — {live.sshUser} / {live.sshPass}
