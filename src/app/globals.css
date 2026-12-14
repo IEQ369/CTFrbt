@@ -457,12 +457,69 @@ body::after {
   z-index: 10;
 }
 
-/* The backdrop behind everything. */
+/* ---- Entry ---- */
+
+/* The backdrop behind everything; lib/intro/draw.ts repeats these sizes. */
 .dot-grid {
   --dot-gap: clamp(34px, 4vw, 54px);
   background: #000
     radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 2px) center /
     var(--dot-gap) var(--dot-gap);
+}
+
+/* Over the logo and the theme, under the window. */
+.intro {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  animation: none;
+}
+
+.window-hidden {
+  visibility: hidden;
+}
+
+/* Hidden from the first paint; it shows by itself if the page never starts. */
+.window-waiting {
+  visibility: hidden;
+  animation: window-failsafe 1ms 10s forwards;
+}
+
+.window-opening {
+  animation: window-open 0.46s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes window-failsafe {
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes window-open {
+  from {
+    clip-path: inset(50%);
+    filter: brightness(6);
+  }
+  40% {
+    clip-path: inset(49.8% 0);
+    filter: brightness(6);
+  }
+  to {
+    clip-path: inset(0);
+    filter: brightness(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window-waiting {
+    visibility: visible;
+  }
+
+  .intro {
+    display: none;
+  }
 }
 
 /* ---- Title Bar ---- */

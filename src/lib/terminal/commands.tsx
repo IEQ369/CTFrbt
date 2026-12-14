@@ -7,6 +7,7 @@ import { RulesView } from "@/components/views/RulesView";
 import { TeamView } from "@/components/views/TeamView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
+import { replayIntro } from "@/lib/intro/replay";
 import { fetchCached, invalidateCache } from "./cache";
 import {
   complete,
@@ -139,6 +140,10 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           <li>
             <span style={{ color: "var(--fg)" }}>challenges</span> - View
             available CTF challenges
+          </li>
+          <li>
+            <span style={{ color: "var(--fg)" }}>intro</span> - Repite la
+            entrada
           </li>
           <li>
             <span style={{ color: "var(--fg)" }}>logout</span> - End current
@@ -436,6 +441,14 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       }
       return;
     }
+  },
+
+  intro: (args, { appendOutput }) => {
+    if (replayIntro()) return;
+    appendOutput(
+      "Tu dispositivo tiene las animaciones desactivadas.",
+      "system",
+    );
   },
 
   logout: async (args, { appendOutput }) => {

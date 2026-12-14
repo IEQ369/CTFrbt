@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Roboto_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import { cookies } from "next/headers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { INTRO_COOKIE } from "@/lib/intro/cookie";
 import Providers from "@/components/Providers";
 import TerminalWindow from "@/components/terminal/TerminalWindow";
+import Intro from "@/components/Intro";
 import ScesiLogo from "@/components/ScesiLogo";
 import { Toaster } from "react-hot-toast";
 import { FaCheck, FaTimes } from "react-icons/fa";
@@ -30,13 +33,16 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await getServerSession(authOptions);
+  const firstVisit = !(await cookies()).has(INTRO_COOKIE);
 
   return (
     <html lang="en">
       <body className={`${robotoMono.variable} ${inter.variable}`}>
         <Providers session={session}>
           <ScesiLogo />
-          <TerminalWindow session={session}>{children}</TerminalWindow>
+          <Intro firstVisit={firstVisit}>
+            <TerminalWindow session={session}>{children}</TerminalWindow>
+          </Intro>
           <Toaster
             position="top-center"
             toastOptions={{
