@@ -33,18 +33,19 @@ export const CHALLENGE_ART = [
 ];
 
 const CATEGORY_COLORS: Record<string, string> = {
-  forensics: "#ff2e63",
-  crypto: "#ffb000",
-  cryptography: "#ffb000",
-  web: "#2fd36f",
-  reversing: "#3da9ff",
-  reverse: "#3da9ff",
-  osint: "#b48cff",
-  mobile: "#2fd9d0",
-  pwn: "#ff7a3d",
-  blockchain: "#e8e36a",
+  forensics: "#ff2a6d",
+  crypto: "#ffe14d",
+  cryptography: "#ffe14d",
+  web: "#05d9e8",
+  reversing: "#a05cff",
+  reverse: "#a05cff",
+  osint: "#4dffa6",
+  mobile: "#2f86ff",
+  pwn: "#ff8a3d",
+  blockchain: "#d1f7ff",
+  misc: "#ff9be0",
 };
-const OTHER_COLORS = ["#ff8fc7", "#9be564", "#8fb8ff", "#ffc48f"];
+const OTHER_COLORS = ["#9be564", "#8fb8ff", "#ffc48f"];
 
 const LEVELS = [
   /^(intro|easy|f[aá]cil)/i,
