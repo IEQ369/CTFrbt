@@ -117,12 +117,14 @@ export function readPlazaPackage(zipData: Buffer): PlazaPackage {
     entries = new AdmZip(zipData)
       .getEntries()
       .filter((entry) => !(entry as { temporary?: boolean }).temporary);
-  } catch {
+  } catch (error) {
+    // adm-zip refuses repeated names by itself.
+    if (String(error).includes("Duplicate entry name"))
+      fail("tiene nombres repetidos");
     fail("no es un ZIP legible");
   }
 
   const names = entries.map((entry) => entry.entryName);
-  if (new Set(names).size !== names.length) fail("tiene nombres repetidos");
   if (!names.every(isSafePath)) fail("tiene rutas que salen de su carpeta");
   if (
     entries.some(
