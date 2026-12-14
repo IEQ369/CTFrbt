@@ -12,20 +12,27 @@ datasource db {
 // USER & TEAM
 // ============================================
 
+/// How a participant plays the event: at the venue or remotely.
+enum ParticipationMode {
+  IN_PERSON
+  VIRTUAL
+}
+
 model User {
-  id           String       @id @default(cuid())
-  alias        String       @unique /// max 32 chars
-  password     String       /// bcrypt hashed, max 128 chars
-  name         String       /// display name, max 48 chars
-  isAdmin      Boolean      @default(false)
-  isTeamLeader Boolean      @default(false)
-  teamId       String?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  team         Team?        @relation(fields: [teamId], references: [id])
-  submissions  Submission[]
-  scores       Score[]
-  sessions     UserSession[]
+  id                String       @id @default(cuid())
+  alias             String       @unique /// max 32 chars
+  password          String       /// bcrypt hashed, max 128 chars
+  name              String       /// display name, max 48 chars
+  isAdmin           Boolean      @default(false)
+  isTeamLeader      Boolean      @default(false)
+  participationMode ParticipationMode @default(VIRTUAL)
+  teamId            String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  team              Team?        @relation(fields: [teamId], references: [id])
+  submissions       Submission[]
+  scores            Score[]
+  sessions          UserSession[]
 
   @@index([teamId])
 }

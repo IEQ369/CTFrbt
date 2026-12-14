@@ -7,6 +7,8 @@ import LoadingSpinner from "../ui/LoadingSpinner";
 import { useSortableTable } from "@/hooks/useSortableTable";
 import { filterUsers, type UserFilter } from "@/lib/admin-view";
 import UserModal, { type UserFormValues } from "./UserModal";
+import ImportUsersModal from "./ImportUsersModal";
+import ResendCredentialsModal from "./ResendCredentialsModal";
 
 interface User {
   id: string;
@@ -14,6 +16,7 @@ interface User {
   name: string;
   isAdmin: boolean;
   isTeamLeader: boolean;
+  participationMode: string;
   teamId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -46,6 +49,8 @@ export default function UsersView({
   const [loading, setLoading] = useState(true);
   // null: closed, "new": creating, otherwise the user being edited.
   const [modal, setModal] = useState<User | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [credentialsFor, setCredentialsFor] = useState<User | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<UserFilter>("all");
 
@@ -58,6 +63,7 @@ export default function UsersView({
     () => ({
       alias: (u: User) => u.alias,
       name: (u: User) => u.name,
+      participationMode: (u: User) => u.participationMode,
       isAdmin: (u: User) => u.isAdmin,
       isTeamLeader: (u: User) => u.isTeamLeader,
       team: (u: User) => u.team?.name ?? null,
@@ -114,6 +120,7 @@ export default function UsersView({
               name: values.name,
               isAdmin: values.isAdmin,
               isTeamLeader: values.isTeamLeader,
+              participationMode: values.participationMode,
               teamId: values.teamId,
               ...(values.password ? { password: values.password } : {}),
             }),
@@ -198,9 +205,14 @@ export default function UsersView({
             : `${visibleUsers.length} de ${users.length}`}
           )
         </h2>
-        <button className="btn" onClick={() => setModal("new")}>
-          + Nuevo usuario
-        </button>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button className="btn" onClick={() => setImporting(true)}>
+            + Importar CSV
+          </button>
+          <button className="btn" onClick={() => setModal("new")}>
+            + Nuevo usuario
+          </button>
+        </div>
       </div>
 
       <div
@@ -238,6 +250,9 @@ export default function UsersView({
           <tr>
             <th {...getThProps("alias")}>Alias{getSortIndicator("alias")}</th>
             <th {...getThProps("name")}>Name{getSortIndicator("name")}</th>
+            <th {...getThProps("participationMode")}>
+              Modalidad{getSortIndicator("participationMode")}
+            </th>
             <th {...getThProps("isAdmin")}>
               Admin{getSortIndicator("isAdmin")}
             </th>
@@ -251,7 +266,7 @@ export default function UsersView({
             <th {...getThProps("scores", { textAlign: "right" })}>
               Scores{getSortIndicator("scores")}
             </th>
-            <th style={{ textAlign: "right", width: "190px" }}>Actions</th>
+            <th style={{ textAlign: "right", width: "250px" }}>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -261,6 +276,20 @@ export default function UsersView({
               <tr key={user.id}>
                 <td style={{ fontWeight: 500 }}>{user.alias}</td>
                 <td>{user.name}</td>
+                <td>
+                  <span
+                    style={{
+                      color:
+                        user.participationMode === "IN_PERSON"
+                          ? "var(--accent)"
+                          : "var(--fg-muted)",
+                    }}
+                  >
+                    {user.participationMode === "IN_PERSON"
+                      ? "Presencial"
+                      : "Virtual"}
+                  </span>
+                </td>
                 <td>
                   <span
                     style={{
@@ -303,6 +332,13 @@ export default function UsersView({
                       editar
                     </button>
                     <button
+                      className="btn btn-sm"
+                      onClick={() => setCredentialsFor(user)}
+                      title="Regenerar la contraseña y enviar la credencial por email"
+                    >
+                      credenciales
+                    </button>
+                    <button
                       className="btn btn-sm btn-danger"
                       onClick={() => deleteUser(user.id, user.alias)}
                       disabled={isSelf}
@@ -322,7 +358,7 @@ export default function UsersView({
           {sortedData.length === 0 && (
             <tr>
               <td
-                colSpan={8}
+                colSpan={9}
                 style={{ textAlign: "center", color: "var(--fg-dim)" }}
               >
                 Ningún usuario coincide con la búsqueda.
@@ -343,12 +379,27 @@ export default function UsersView({
                   password: "",
                   isAdmin: modal.isAdmin,
                   isTeamLeader: modal.isTeamLeader,
+                  participationMode: modal.participationMode,
                   teamId: modal.teamId ?? "",
                 }
           }
           teams={teams}
           onClose={() => setModal(null)}
           onSave={saveUser}
+        />
+      )}
+
+      {importing && (
+        <ImportUsersModal
+          onClose={() => setImporting(false)}
+          onImported={loadUsers}
+        />
+      )}
+
+      {credentialsFor && (
+        <ResendCredentialsModal
+          user={credentialsFor}
+          onClose={() => setCredentialsFor(null)}
         />
       )}
     </div>
