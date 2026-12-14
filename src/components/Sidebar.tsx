@@ -10,9 +10,8 @@ import {
   FiLogOut,
 } from "react-icons/fi";
 import { signOut, useSession } from "next-auth/react";
-import { rememberOrigin } from "@/lib/terminal/entrance";
 import type { Session } from "next-auth";
-import { useTerminal } from "@/lib/terminal/TerminalContext";
+import { useRunCommand } from "@/lib/terminal/useRunCommand";
 import { fetchCached } from "@/lib/terminal/cache";
 import { quotePath } from "@/lib/terminal/paths";
 import { useEventState } from "./event/EventState";
@@ -41,9 +40,8 @@ function TreeItem({
   const hasChildren = node.children && node.children.length > 0;
   const isActive = node.href === pathname || false;
 
-  const { status } = useSession();
-  const { executeCommand } = useTerminal();
   const router = useRouter();
+  const run = useRunCommand();
 
   const icon = hasChildren ? (
     isOpen ? (
@@ -71,16 +69,7 @@ function TreeItem({
 
     if (node.command) {
       e.preventDefault();
-      if (status === "unauthenticated") {
-        router.push("/auth/signin");
-        return;
-      }
-
-      if (pathname !== "/dashboard") {
-        router.push("/dashboard");
-      }
-      rememberOrigin(e.currentTarget);
-      executeCommand(node.command);
+      run(node.command, e.currentTarget);
     }
   };
 
@@ -176,7 +165,6 @@ export default function Sidebar({ session }: { session: Session | null }) {
       },
       { label: "scoreboard", icon: "file", command: "scoreboard" },
       { label: "rules", icon: "file", command: "rules" },
-      { label: "anuncios", icon: "file", command: "anuncios" },
       { label: "perfil", icon: "file", command: "perfil" },
       ...(isAdmin
         ? [{ label: "admin", icon: "file" as const, href: "/admin" }]

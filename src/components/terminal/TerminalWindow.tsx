@@ -13,6 +13,7 @@ import GameTimer from "../admin/GameTimer";
 import { useIntroPhase, type IntroPhase } from "../Intro";
 import { setBackdropCovered } from "@/lib/backdrop";
 import { HOST_NAME } from "@/lib/brand";
+import { useRunCommand } from "@/lib/terminal/useRunCommand";
 
 const INTRO_CLASS: Record<IntroPhase, string> = {
   waiting: "window-waiting",
@@ -39,6 +40,9 @@ export default function TerminalWindow({
     !liveSession?.user?.isAdmin &&
     !pathname.startsWith("/auth/") &&
     (paused || !ready);
+
+  const open = !blocked && Boolean(liveSession?.user);
+  const run = useRunCommand();
 
   const goToTerminal = () => {
     if (pathname !== "/dashboard") router.push("/dashboard");
@@ -96,6 +100,17 @@ export default function TerminalWindow({
 
           <div className="title-actions">
             <GameTimer variant="titlebar" session={session} />
+            {open && (
+              <button
+                className="title-action-btn"
+                onClick={(e) => {
+                  setIsMinimized(false);
+                  run("anuncios", e.currentTarget);
+                }}
+              >
+                Anuncios
+              </button>
+            )}
             <CRTSettings />
           </div>
         </div>
@@ -103,7 +118,7 @@ export default function TerminalWindow({
         {!isMinimized && (
           <>
             <div className="window-body">
-              {!blocked && liveSession?.user && <Sidebar session={session} />}
+              {open && <Sidebar session={session} />}
               <div className="main-panel">
                 <div className="main-content">
                   {blocked ? <EventPauseScreen /> : children}
