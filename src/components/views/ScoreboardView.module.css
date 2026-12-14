@@ -19,7 +19,7 @@
   composes: folded from "./ProfileView.module.css";
 }
 
-/* The chart stays in sight while the list goes by. */
+/* As tall as the chart: the list moves inside and the rest stays in sight. */
 .content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 372px;
@@ -27,10 +27,19 @@
   --chart-height: clamp(400px, 62vh, 760px);
 }
 .content > [data-part="frame"] {
-  position: sticky;
-  top: 0;
-  align-self: start;
   margin-top: 12px;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  contain: size;
+}
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  /* At the end of the list, the console behind does not start moving. */
+  overscroll-behavior: contain;
 }
 
 .podium {
@@ -151,8 +160,8 @@
 /* The player's own row stays in sight while the rest goes by. */
 .row[data-mine="true"] {
   position: sticky;
-  top: -20px; /* the padding of the terminal */
-  bottom: -20px;
+  top: 0;
+  bottom: 0;
   z-index: 1;
   outline: 1px solid var(--c);
   outline-offset: -1px;
@@ -168,8 +177,11 @@
     grid-template-columns: minmax(0, 1fr);
     --chart-height: 320px;
   }
-  .content > [data-part="frame"] {
-    position: relative;
+  .side {
+    contain: none;
+  }
+  .list {
+    max-height: 50vh;
   }
 }
 @container (max-width: 380px) {
