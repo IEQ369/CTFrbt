@@ -385,6 +385,8 @@ export default function ChallengeView({
   const [submitting, setSubmitting] = useState(false);
   const [hints, setHints] = useState<HintData[]>([]);
   const [hintsLoaded, setHintsLoaded] = useState(false);
+  // Paid hint waiting for a second click: buying it cannot be undone.
+  const [confirmingHint, setConfirmingHint] = useState<string | null>(null);
   const [pane, setPane] = useState<Pane>("flag");
   const [folded, setFolded] = useState(entrance.folded);
   const [isLong, setIsLong] = useState(false);
@@ -558,6 +560,7 @@ export default function ChallengeView({
   };
 
   const purchaseHint = async (hintId: string) => {
+    setConfirmingHint(null);
     try {
       const res = await fetch("/api/hints", {
         method: "POST",
@@ -854,11 +857,31 @@ export default function ChallengeView({
                       <span>Pista {i + 1}</span>
                       {hint.purchased ? (
                         <span>comprada</span>
+                      ) : confirmingHint === hint.id ? (
+                        <span className={styles.confirm}>
+                          ¿Gastar {hint.cost} pts?
+                          <button
+                            className="btn"
+                            onClick={() => purchaseHint(hint.id)}
+                          >
+                            Sí
+                          </button>
+                          <button
+                            className="btn"
+                            onClick={() => setConfirmingHint(null)}
+                          >
+                            No
+                          </button>
+                        </span>
                       ) : (
                         <button
                           className="btn"
                           style={{ fontSize: "11px", padding: "3px 10px" }}
-                          onClick={() => purchaseHint(hint.id)}
+                          onClick={() =>
+                            hint.cost > 0
+                              ? setConfirmingHint(hint.id)
+                              : purchaseHint(hint.id)
+                          }
                         >
                           Ver ({hint.cost > 0 ? `-${hint.cost} pts` : "gratis"})
                         </button>

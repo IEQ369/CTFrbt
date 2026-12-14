@@ -343,6 +343,15 @@ a.row:hover {
   flex-shrink: 0;
   color: var(--fg-muted);
 }
+.confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.confirm button {
+  padding: 3px 10px;
+  font-size: 11px;
+}
 .hint {
   padding: 4px 10px 8px;
   color: var(--fg-muted);
