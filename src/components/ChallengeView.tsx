@@ -77,6 +77,8 @@ export interface ChallengeData {
   multipleFlags: boolean;
   link: string | null;
   files: ChallengeFile[];
+  /** Made for each person, and this one does not have theirs yet. */
+  isWaiting?: boolean;
   // Dynamic challenge (#5): absent/undefined on static challenges.
   isDynamic?: boolean;
   buildState?: string | null;
@@ -610,7 +612,9 @@ export default function ChallengeView({
         ? `${foundFlags} de ${flags.length}`
         : solved
           ? "resuelta"
-          : "enviar",
+          : challenge.isWaiting
+            ? "en espera"
+            : "enviar",
     },
   ];
   if (challenge.files.length > 0) {
@@ -780,6 +784,11 @@ export default function ChallengeView({
                 <span className={styles.solved}>
                   <FiCheck size={14} /> Ya resolviste este reto.
                 </span>
+              ) : challenge.isWaiting ? (
+                <p className={styles.waiting}>
+                  Tu archivo de este reto todavía no está listo. Avisa a un
+                  organizador para que te lo entregue.
+                </p>
               ) : (
                 <form onSubmit={handleSubmit} className={styles.form}>
                   <input
