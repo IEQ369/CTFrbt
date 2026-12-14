@@ -8,7 +8,8 @@ import { RulesView } from "@/components/views/RulesView";
 import { challengeArtPaths } from "@/lib/art/challenge-look";
 import { foldViews, newEntrance } from "./entrance";
 import { loadProfile } from "./profile";
-import { loadIconPath } from "@/lib/art/gi-icons";
+import { loadScoreboard } from "./scoreboard";
+import { loadIconPath, loadIcons } from "@/lib/art/gi-icons";
 import { ProfileView } from "@/components/views/ProfileView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
@@ -472,8 +473,21 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
     window.location.href = "/";
   },
 
-  scoreboard: (args, { appendOutput }) => {
-    appendOutput(<ScoreboardView />, "view");
+  scoreboard: async (args, { appendOutput }) => {
+    try {
+      const board = await loadScoreboard();
+      // Ready before it comes in; without the logos it still opens.
+      await loadIcons().catch(() => {});
+      foldViews();
+      appendOutput(
+        <div style={{ margin: "16px 0" }}>
+          <ScoreboardView initial={board} entrance={newEntrance()} />
+        </div>,
+        "view",
+      );
+    } catch {
+      appendOutput("No se pudo cargar la clasificación.", "error");
+    }
   },
 
   rules: (args, { appendOutput }) => {

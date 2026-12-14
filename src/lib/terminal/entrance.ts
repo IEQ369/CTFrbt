@@ -125,14 +125,14 @@ export function createEntrance(color: string) {
     framed(view: Element, entrance: Entrance, spread = 90) {
       view.querySelectorAll('[data-part="corner"]').forEach((corner, i) => {
         const x = i % 2 ? -spread : spread;
-        const y = i < 2 ? spread : -spread;
+        const y = i % 4 < 2 ? spread : -spread;
         const transform = `translate(${x}px, ${y}px)`;
         enter(corner, GROW_MS, { transform }, 200);
       });
       const target = view.querySelector<HTMLElement>('[data-part="frame"]');
       if (!target) return;
       const from =
-        entrance.origin ?? commandLine(target)?.getBoundingClientRect();
+        entrance.origin ?? commandLine(view)?.getBoundingClientRect();
       if (!from) return;
       const ghost = document.createElement("div");
       ghost.style.cssText = `position:fixed;left:0;top:0;z-index:9999;pointer-events:none;border:2px solid ${color};`;
