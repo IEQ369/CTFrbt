@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { introLook } from "@/themes/intro";
 import { REPLAY_EVENT } from "@/lib/intro/replay";
 import {
   BLINK_SECONDS,
@@ -48,6 +49,20 @@ describe("entry", () => {
     expect(left + WORD_COLUMNS * unit).toBeLessThan(width);
     expect(top + WORD_ROWS * unit).toBeLessThan(bar.y);
     expect(bar.y + bar.height).toBeLessThan(height);
+  });
+
+  it("dresses up only with a theme", () => {
+    expect(introLook(null)).toEqual({
+      extra: [],
+      stripe: null,
+      lights: ["#ffffff"],
+    });
+    // The hat sits on the word, inside the room left above it.
+    for (const { x, y } of introLook("christmas").extra) {
+      expect(x).toBeLessThan(4);
+      expect(y).toBeLessThan(0);
+      expect(y).toBeGreaterThanOrEqual(-4);
+    }
   });
 
   it("fills the bar in jumps that never go back", () => {

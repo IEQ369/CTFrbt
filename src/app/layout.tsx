@@ -44,7 +44,7 @@ export default async function RootLayout({
         <Providers session={session}>
           <ScesiLogo theme={theme} />
           {theme && <ThemeLayer theme={theme} />}
-          <Intro firstVisit={firstVisit}>
+          <Intro firstVisit={firstVisit} theme={theme}>
             <TerminalWindow session={session}>{children}</TerminalWindow>
           </Intro>
           <Toaster

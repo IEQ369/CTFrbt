@@ -12,7 +12,8 @@ import { setBackdropCovered } from "@/lib/backdrop";
 import { INTRO_COOKIE } from "@/lib/intro/cookie";
 import { startIntro } from "@/lib/intro/draw";
 import { REPLAY_EVENT } from "@/lib/intro/replay";
-import { PLAIN_LOOK } from "@/lib/intro/scene";
+import type { ThemeName } from "@/themes";
+import { introLook } from "@/themes/intro";
 
 /**
  * - `waiting`: the server asked for the entry and the page is still loading
@@ -31,9 +32,11 @@ const YEAR = 60 * 60 * 24 * 365;
 /** The entry of the platform, once per browser. A click or a key skips it. */
 export default function Intro({
   firstVisit,
+  theme,
   children,
 }: {
   firstVisit: boolean;
+  theme: ThemeName | null;
   children: ReactNode;
 }) {
   const [phase, setPhase] = useState<IntroPhase>(
@@ -59,7 +62,7 @@ export default function Intro({
       // Not the Enter that is still down after typing `intro`.
       if (!event.repeat) finish();
     };
-    const stop = startIntro(ref.current, PLAIN_LOOK, {
+    const stop = startIntro(ref.current, introLook(theme), {
       onOpen: () => setBackdropCovered(false),
       onEnd: finish,
     });
@@ -71,7 +74,7 @@ export default function Intro({
       window.removeEventListener("click", finish);
       window.removeEventListener("keydown", onKey);
     };
-  }, [phase]);
+  }, [phase, theme]);
 
   return (
     <IntroContext.Provider value={phase}>
