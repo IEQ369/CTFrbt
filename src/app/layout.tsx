@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { PLATFORM_NAME } from "@/lib/brand";
 import Providers from "@/components/Providers";
 import TerminalWindow from "@/components/terminal/TerminalWindow";
-import Background3D from "@/components/Background3D";
+import ScesiLogo from "@/components/ScesiLogo";
 import { activeTheme } from "@/themes";
 import ThemeLayer from "@/themes/ThemeLayer";
 import { Toaster } from "react-hot-toast";
@@ -39,7 +39,7 @@ export default async function RootLayout({
     <html lang="en" data-theme={theme ?? undefined}>
       <body className={`${robotoMono.variable} ${inter.variable}`}>
         <Providers session={session}>
-          <Background3D />
+          <ScesiLogo theme={theme} />
           {theme && <ThemeLayer theme={theme} />}
           <TerminalWindow session={session}>{children}</TerminalWindow>
           <Toaster

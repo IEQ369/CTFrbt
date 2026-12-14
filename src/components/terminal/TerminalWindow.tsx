@@ -3,13 +3,14 @@
 import { useEventState } from "../event/EventState";
 import EventPauseScreen from "../event/EventPauseScreen";
 import { useSession } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { Session } from "next-auth";
 import Sidebar from "../Sidebar";
 import StatusBar from "../StatusBar";
 import CRTSettings from "./CRTSettings";
 import GameTimer from "../admin/GameTimer";
+import { setBackdropCovered } from "@/lib/backdrop";
 import { HOST_NAME } from "@/lib/brand";
 
 export default function TerminalWindow({
@@ -20,6 +21,7 @@ export default function TerminalWindow({
   session: Session | null;
 }) {
   const [isMinimized, setIsMinimized] = useState(false);
+  useEffect(() => setBackdropCovered(!isMinimized), [isMinimized]);
   const pathname = usePathname();
   const router = useRouter();
   const { data: liveSession } = useSession();
