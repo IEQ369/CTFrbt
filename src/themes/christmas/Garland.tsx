@@ -144,7 +144,8 @@ function start(strips: HTMLCanvasElement[]): () => void {
 export default function Garland() {
   const ref = useRef<HTMLDivElement>(null);
   const phase = useIntroPhase();
-  const shown = phase === "done";
+  // After the entry the phase stays in "opening".
+  const shown = phase === "opening" || phase === "done";
 
   useEffect(() => {
     if (!shown || !ref.current) return;
