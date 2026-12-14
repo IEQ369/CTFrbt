@@ -218,15 +218,23 @@ export async function GET() {
       }
     }
 
+    // Each flag of a multi-flag challenge scores on its own, and the challenge
+    // is solved once the team has all of them.
+    const hasFlags = challenge.multipleFlags && challenge.flags.length > 0;
+
     return {
       id: challenge.id,
       title: challenge.title,
       description: isLocked ? "" : challenge.description,
-      points: challenge.points,
+      points: hasFlags
+        ? challenge.flags.reduce((total, f) => total + f.points, 0)
+        : challenge.points,
       category: challenge.category,
       difficulty: challenge.difficulty,
       isLocked,
-      isSolved: solvedIdSet.has(challenge.id),
+      isSolved: hasFlags
+        ? challenge.flags.every((f) => solvedFlagIds.includes(f.id))
+        : solvedIdSet.has(challenge.id),
       solveCount: solveCounts[challenge.id] ?? 0,
       multipleFlags: challenge.multipleFlags,
       link: isLocked ? null : challenge.link,
