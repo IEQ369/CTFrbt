@@ -40,24 +40,40 @@ export async function GET() {
     isFrozen ? 86_400_000 : LEADERBOARD_TTL_MS, // Frozen: 24h (effectively permanent until restart)
     async () => {
       const individual = (await getEventMode()) === "INDIVIDUAL";
-      const [teams, correctSubs, multiFlagChallenges] = await Promise.all([
-        prisma.team.findMany({
-          // Individual: admins do not compete and abandoned units stay hidden.
-          where: individual ? { members: { some: { isAdmin: false } } } : {},
-          orderBy: { score: "desc" },
-          include: {
-            _count: { select: { members: true } },
-          },
-        }),
-        prisma.submission.findMany({
-          where: { isCorrect: true },
-          select: { teamId: true, challengeId: true, flagId: true },
-        }),
-        prisma.challenge.findMany({
-          where: { multipleFlags: true },
-          select: { id: true, _count: { select: { flags: true } } },
-        }),
-      ]);
+      const [teams, correctSubs, multiFlagChallenges, lastGains] =
+        await Promise.all([
+          prisma.team.findMany({
+            // Individual: admins do not compete and abandoned units stay hidden.
+            where: individual ? { members: { some: { isAdmin: false } } } : {},
+            include: {
+              _count: { select: { members: true } },
+            },
+          }),
+          prisma.submission.findMany({
+            where: { isCorrect: true },
+            select: { teamId: true, challengeId: true, flagId: true },
+          }),
+          prisma.challenge.findMany({
+            where: { multipleFlags: true },
+            select: { id: true, _count: { select: { flags: true } } },
+          }),
+          prisma.teamPointHistory.groupBy({
+            by: ["teamId"],
+            where: { points: { gt: 0 } },
+            _max: { createdAt: true },
+          }),
+        ]);
+
+      // Same score: whoever got there first goes above.
+      const lastGainAt = new Map(
+        lastGains.map((g) => [g.teamId, g._max.createdAt?.getTime() ?? 0]),
+      );
+      const ranked = [...teams].sort(
+        (a, b) =>
+          b.score - a.score ||
+          (lastGainAt.get(a.id) ?? 0) - (lastGainAt.get(b.id) ?? 0) ||
+          a.name.localeCompare(b.name),
+      );
 
       // Solve count = challenges fully solved (all flags for multi-flag),
       // not raw correct submissions.
@@ -94,7 +110,7 @@ export async function GET() {
         solveCountByTeam.set(teamId, solved);
       }
 
-      return teams.map((team, index) => ({
+      return ranked.map((team, index) => ({
         rank: index + 1,
         id: team.id,
         name: team.name,
