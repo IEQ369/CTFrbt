@@ -16,37 +16,10 @@
 }
 /* Room for the lights, outside the window. */
 :global([data-theme="christmas"] .app-shell) {
-  padding: 22px;
+  padding: 22px 18px 16px;
 }
 @media (max-width: 768px) {
   :global([data-theme="christmas"] .app-shell) {
-    padding: 18px;
+    padding: 18px 14px 0;
   }
-}
-
-.prueba {
-  position: fixed;
-  bottom: 34px;
-  left: 50%;
-  translate: -50%;
-  z-index: 10000;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding: 6px 10px;
-  border: 1px solid #555;
-  background: #000;
-  font: 12px var(--font-mono);
-}
-.prueba button {
-  padding: 2px 9px;
-  border: 1px solid #777;
-  background: none;
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-.prueba button[aria-pressed="true"] {
-  background: #fff;
-  color: #000;
 }

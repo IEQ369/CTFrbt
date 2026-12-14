@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useIntroPhase } from "@/components/Intro";
 import { isAway, watchPresence } from "@/lib/presence";
-import { buildGarland, type Style } from "./garland-shape";
+import { buildGarland } from "./garland-shape";
 import { drawSymbols } from "@/lib/logo/symbols";
 import styles from "./Garland.module.css";
 
 const TURN_MS = 1400; // a color turns off, then the next one
+const ALL_ON = -1;
 const MAX_DPR = 1.5;
 
 // One row of the symbol sheet each: cable, a bulb that is off, and each color.
@@ -21,12 +22,9 @@ const BULBS = [
 const OFF = ["#1b1b1e", "#26262b", "#34343a", "#46464e", "#5f5f69"];
 const MATERIALS = [CABLE, OFF, ...BULBS].map((tones) => ({ tones }));
 
-function start(
-  strips: HTMLCanvasElement[],
-  style: Style,
-): (() => void) | undefined {
+function start(strips: HTMLCanvasElement[]): () => void {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let turn = 0;
+  let turn = ALL_ON;
   let timer: ReturnType<typeof setInterval> | undefined;
   let paint = () => {};
 
@@ -37,9 +35,9 @@ function start(
     if (!box) return;
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     const small = window.innerWidth <= 768;
-    const cell = Math.round((small ? 6 : 7) * dpr);
+    const cell = Math.round((small ? 5 : 6) * dpr);
     const size = cell / dpr;
-    const shape = buildGarland(style, box, size);
+    const shape = buildGarland(box, size);
     const family = getComputedStyle(document.body)
       .getPropertyValue("--font-roboto-mono")
       .trim();
@@ -90,7 +88,7 @@ function start(
           if (bulb.color === turn) continue;
           const bx = (bulb.x - x) * dpr;
           const by = (bulb.y - y) * dpr;
-          const r = 15 * dpr;
+          const r = 13 * dpr;
           const glow = ctx.createRadialGradient(bx, by, 0, bx, by, r);
           glow.addColorStop(0, `${BULBS[bulb.color][2]}6b`);
           glow.addColorStop(1, `${BULBS[bulb.color][2]}00`);
@@ -120,15 +118,13 @@ function start(
 
   const update = () => {
     clearInterval(timer);
-    if (motion.matches) {
-      turn = -1; // all on
+    turn = ALL_ON;
+    paint();
+    if (motion.matches || isAway()) return;
+    timer = setInterval(() => {
+      turn = (turn + 1) % BULBS.length;
       paint();
-    } else if (!isAway()) {
-      timer = setInterval(() => {
-        turn = (turn + 1) % BULBS.length;
-        paint();
-      }, TURN_MS);
-    }
+    }, TURN_MS);
   };
 
   const unwatch = watchPresence(update);
@@ -148,43 +144,19 @@ function start(
 export default function Garland() {
   const ref = useRef<HTMLDivElement>(null);
   const phase = useIntroPhase();
-  // PRUEBA: para elegir entre los ejemplos; se quita al decidir.
-  const [style, setStyle] = useState<Style | 0>(1);
-  useEffect(() => {
-    const saved = Number(localStorage.getItem("luces") ?? 1);
-    setStyle(saved as Style | 0);
-  }, []);
+  const shown = phase === "done";
 
-  const shown = phase === "done" && style !== 0;
   useEffect(() => {
     if (!shown || !ref.current) return;
-    return start([...ref.current.querySelectorAll("canvas")], style as Style);
-  }, [shown, style]);
+    return start([...ref.current.querySelectorAll("canvas")]);
+  }, [shown]);
 
+  if (!shown) return null;
   return (
-    <>
-      {shown && (
-        <div ref={ref} className={styles.garland} aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => (
-            <canvas key={i} />
-          ))}
-        </div>
-      )}
-      <div className={styles.prueba}>
-        luces:
-        {[1, 2, 3, 0].map((n) => (
-          <button
-            key={n}
-            aria-pressed={style === n}
-            onClick={() => {
-              localStorage.setItem("luces", String(n));
-              setStyle(n as Style | 0);
-            }}
-          >
-            {n || "sin"}
-          </button>
-        ))}
-      </div>
-    </>
+    <div ref={ref} className={styles.garland} aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
+        <canvas key={i} />
+      ))}
+    </div>
   );
 }
