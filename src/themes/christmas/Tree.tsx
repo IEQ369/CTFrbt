@@ -10,7 +10,9 @@ import {
 } from "@/lib/logo/scene";
 import { drawSymbols, paintGrid, symbolFont } from "@/lib/logo/symbols";
 import { isAway, watchPresence } from "@/lib/presence";
+import { drawPiece } from "./burst";
 import { TREE_MATERIALS, TREE_READY, christmasTree } from "./tree";
+import { createFall } from "./tree-snow";
 
 const COLUMNS = 46;
 const ROWS = 58;
@@ -19,6 +21,30 @@ const FRAME_MS = 50;
 const MAX_DPR = 1.5;
 const MAX_STEP = 0.12; // seconds; a paused tab must not make it jump
 const SPEED = 0.45; // radians per second
+const SHAKE = [0, -2.6, 2.4, -2, 1.6, -1.1, 0.7, -0.3, 0]; // degrees
+const SHAKE_MS = 650;
+
+function dropSnow(tree: HTMLCanvasElement, dpr: number): void {
+  for (const { from, to, scale, spin, delay, duration } of createFall()) {
+    const flake = drawPiece("flake", 0, dpr);
+    const size = flake.width / dpr;
+    const at = ({ x, y }: { x: number; y: number }, angle: number) =>
+      `translate(${x * tree.clientWidth - size / 2}px, ${y * tree.clientHeight - size / 2}px) rotate(${angle}deg) scale(${scale})`;
+    flake.setAttribute("aria-hidden", "true");
+    flake.style.cssText = `position:absolute;inset:0 auto auto 0;width:${size}px;pointer-events:none`;
+    tree.after(flake);
+    const fall = flake.animate(
+      [
+        { transform: at(from, 0), opacity: 0 },
+        { opacity: 1, offset: 0.12 },
+        { opacity: 1, offset: 0.75 },
+        { transform: at(to, spin), opacity: 0 },
+      ],
+      { duration, delay, easing: "ease-in", fill: "both" },
+    );
+    fall.onfinish = () => flake.remove();
+  }
+}
 
 function start(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext("2d");
@@ -66,17 +92,29 @@ function start(canvas: HTMLCanvasElement): () => void {
     }
   };
 
+  // One shake at a time; the snow needs the whole tree.
+  const shake = () => {
+    if (motion.matches || canvas.getAnimations().length > 0) return;
+    canvas.animate(
+      SHAKE.map((angle) => ({ transform: `rotate(${angle}deg)` })),
+      SHAKE_MS,
+    );
+    if (time >= TREE_READY) dropSnow(canvas, dpr);
+  };
+
+  canvas.addEventListener("click", shake);
   const unwatch = watchPresence(update);
   motion.addEventListener("change", update);
   update();
   return () => {
     cancelAnimationFrame(handle);
+    canvas.removeEventListener("click", shake);
     unwatch();
     motion.removeEventListener("change", update);
   };
 }
 
-/** A tree that turns, made of the same symbols as the logo. */
+/** A tree that turns, made of the same symbols as the logo. Touched, it shakes. */
 export default function Tree() {
   const ref = useRef<HTMLCanvasElement>(null);
   const shown = useWindowOpen(); // it grows once someone can see it
@@ -85,5 +123,19 @@ export default function Tree() {
     if (shown && ref.current) return start(ref.current);
   }, [shown]);
 
-  return <canvas ref={ref} aria-hidden="true" style={{ animation: "none" }} />;
+  return (
+    <div style={{ position: "relative" }}>
+      <canvas
+        ref={ref}
+        aria-hidden="true"
+        style={{
+          display: "block",
+          animation: "none",
+          cursor: "pointer",
+          transformOrigin: "50% 95%",
+          touchAction: "manipulation",
+        }}
+      />
+    </div>
+  );
 }

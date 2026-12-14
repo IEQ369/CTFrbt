@@ -12,6 +12,7 @@ import {
   LAYERS,
 } from "@/themes/christmas/flakes";
 import christmasLogo from "@/themes/christmas/hat";
+import { createFall } from "@/themes/christmas/tree-snow";
 import { pickColor } from "@/themes/christmas/palette";
 
 const screen = { width: 1280, height: 720 };
@@ -143,5 +144,20 @@ describe("burst", () => {
       expect(pieceAt(piece, BURST_S).alpha).toBe(0);
     }
     expect(new Set(pieces.map((p) => p.drawing)).size).toBe(8);
+  });
+});
+
+describe("snow of the tree", () => {
+  it("falls by both sides without leaving its box", () => {
+    const random = seeded();
+    for (let i = 0; i < 50; i++) {
+      const flakes = createFall(random);
+      expect(flakes.some(({ from }) => from.x < 0.5)).toBe(true);
+      expect(flakes.some(({ from }) => from.x > 0.5)).toBe(true);
+      for (const { from, to } of flakes) {
+        expect(to.y).toBeGreaterThan(from.y);
+        expect(Math.abs(to.x - 0.5)).toBeLessThan(0.43);
+      }
+    }
   });
 });
