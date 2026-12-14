@@ -81,6 +81,17 @@ CI/CD via GitHub Actions (Docker Hub → SSH → Docker Swarm on the server),
 environments per branch, orchestrator setup, env vars and the pre-event
 checklist: [docs/deployment.md](./docs/deployment.md).
 
+## Entry
+
+The first visit of each browser opens with a short drawing of the SCESI logo. A
+click or a key skips it. The `intro_seen` cookie, which lasts a year, remembers
+that it was shown. Anyone can watch it again from the settings window or with the
+`intro` command.
+
+It is drawn with symbols on a 2D canvas (`src/lib/logo`, `src/lib/intro`), with
+no 3D libraries. It does not play for people who ask their system for reduced
+motion, and if it cannot be drawn the platform opens as usual.
+
 ## Event pause
 
 Administrators can open **Admin → Game Configuration → Event pause**, choose
