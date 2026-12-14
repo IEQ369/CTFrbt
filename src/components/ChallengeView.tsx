@@ -18,6 +18,7 @@ import {
   markSolved,
   subscribeSolved,
 } from "@/lib/terminal/solved";
+import { fetchCached } from "@/lib/terminal/cache";
 import { categoryColor } from "@/lib/art/challenge-look";
 import {
   GROW_MS,
@@ -398,7 +399,32 @@ export default function ChallengeView({
     () => false,
   );
   // One accepted flag does not complete a multi-flag challenge.
-  const solved = challenge.isSolved || (solvedNow && !challenge.multipleFlags);
+  const [flags, setFlags] = useState(challenge.flags);
+  const manyFlags = challenge.multipleFlags && flags.length > 0;
+  const foundFlags = flags.filter((f) => f.isSolved).length;
+  const solved = manyFlags
+    ? foundFlags === flags.length
+    : challenge.isSolved || solvedNow;
+
+  // `challenge` is a copy from when it was opened: ask which flags are found.
+  useEffect(() => {
+    if (!manyFlags) return;
+    const loadFlags = async () => {
+      try {
+        const data = (await fetchCached("/api/challenges")) as {
+          challengesByCategory?: Record<string, ChallengeData[]>;
+        };
+        const fresh = Object.values(data.challengesByCategory ?? {})
+          .flat()
+          .find((c) => c.id === challenge.id);
+        if (fresh) setFlags(fresh.flags);
+      } catch {
+        /* keep what is on screen */
+      }
+    };
+    void loadFlags();
+    return subscribeSolved(() => void loadFlags());
+  }, [manyFlags, challenge.id]);
 
   useEffect(() => {
     fetch("/api/game", { cache: "no-store" })
@@ -586,7 +612,15 @@ export default function ChallengeView({
   }
 
   const tiles: { id: Pane; label: string; detail: string }[] = [
-    { id: "flag", label: "flag", detail: solved ? "resuelta" : "enviar" },
+    {
+      id: "flag",
+      label: manyFlags ? "flags" : "flag",
+      detail: manyFlags
+        ? `${foundFlags} de ${flags.length}`
+        : solved
+          ? "resuelta"
+          : "enviar",
+    },
   ];
   if (challenge.files.length > 0) {
     tiles.push({
@@ -744,15 +778,19 @@ export default function ChallengeView({
 
           <div className={styles.panes} data-part="panes">
             <div hidden={pane !== "flag"}>
-              {challenge.multipleFlags && challenge.flags.length > 0 && (
+              {manyFlags && (
                 <div className={styles.flags}>
-                  {challenge.flags.map((f, i) => (
+                  <p>
+                    Este reto tiene {flags.length} flags, envíalas de una en
+                    una. Encontraste {foundFlags}.
+                  </p>
+                  {flags.map((f, i) => (
                     <span
                       key={f.id}
                       className={styles.flag}
                       data-solved={f.isSolved}
                     >
-                      Flag {i + 1} ({f.points} pts) {f.isSolved && "✓"}
+                      Flag {i + 1}: {f.points} pts {f.isSolved && "✓"}
                     </span>
                   ))}
                 </div>

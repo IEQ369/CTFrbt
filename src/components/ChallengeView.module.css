@@ -306,6 +306,11 @@
   gap: 6px;
   margin-bottom: 10px;
 }
+.flags p {
+  flex-basis: 100%;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
 .flag {
   padding: 3px 9px;
   border: 1px solid var(--border);
