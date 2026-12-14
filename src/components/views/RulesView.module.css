@@ -1,0 +1,61 @@
+.rules {
+  --c: #ffb000;
+  max-width: 760px;
+}
+.rules[hidden] {
+  display: none;
+}
+.bar {
+  composes: bar from "./ProfileView.module.css";
+}
+.close {
+  composes: close from "./ProfileView.module.css";
+}
+.folded {
+  composes: folded from "./ProfileView.module.css";
+  --c: #ffb000;
+}
+
+.sheet {
+  margin-top: 4px;
+  padding: 14px;
+  border: 1px solid var(--c);
+  background: var(--halo) rgba(0, 0, 0, 0.6);
+  box-shadow: var(--fringe);
+}
+/* The glow stays still, so it is easy to read. */
+.sheet * {
+  animation: none;
+}
+.intro {
+  padding-bottom: 10px;
+  color: var(--fg-muted);
+  font-size: 14px;
+  white-space: pre-line;
+}
+.sheet ol {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.sheet li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  background: #1d1d21;
+}
+.sheet li b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--lines) var(--c);
+  color: #000;
+  font-size: 14px;
+  text-shadow: none;
+}
+.sheet li p {
+  padding: 9px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

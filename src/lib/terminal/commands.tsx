@@ -8,6 +8,7 @@ import { RulesView } from "@/components/views/RulesView";
 import { challengeArtPaths } from "@/lib/art/challenge-look";
 import { foldViews, newEntrance } from "./entrance";
 import { loadProfile } from "./profile";
+import { loadRules } from "./rules";
 import { loadScoreboard } from "./scoreboard";
 import { loadIconPath, loadIcons } from "@/lib/art/gi-icons";
 import { ProfileView } from "@/components/views/ProfileView";
@@ -493,8 +494,19 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
     }
   },
 
-  rules: (args, { appendOutput }) => {
-    appendOutput(<RulesView />, "view");
+  rules: async (args, { appendOutput }) => {
+    try {
+      const text = await loadRules();
+      foldViews();
+      appendOutput(
+        <div style={{ margin: "16px 0" }}>
+          <RulesView text={text} entrance={newEntrance("next-command")} />
+        </div>,
+        "view",
+      );
+    } catch {
+      appendOutput("No se pudieron cargar las reglas.", "error");
+    }
   },
 
   perfil: async (args, { appendOutput, session }) => {

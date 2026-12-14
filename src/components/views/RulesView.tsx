@@ -1,62 +1,112 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { fetchCached } from "@/lib/terminal/cache";
+import { useLayoutEffect, useRef, useState } from "react";
+import effects from "@/components/ui/effects.module.css";
+import {
+  GROW_MS,
+  createEntrance,
+  prefersStill,
+  type Entrance,
+} from "@/lib/terminal/entrance";
+import { parseRules } from "@/lib/terminal/rules";
+import { useFolded } from "@/lib/terminal/useFolded";
+import styles from "./RulesView.module.css";
 
-export function RulesView() {
-  const [rules, setRules] = useState("");
-  const [loading, setLoading] = useState(true);
+const COLOR = "#ffb000";
 
-  const loadRules = useCallback(async () => {
-    try {
-      const data = (await fetchCached("/api/rules")) as { rules?: string };
-      setRules(data.rules || "Todavía no hay reglas publicadas.");
-    } catch (error) {
-      console.error("Failed to load rules:", error);
-      setRules("No se pudieron cargar las reglas. Prueba de nuevo.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export function RulesView({
+  text,
+  entrance,
+}: {
+  text: string;
+  entrance: Entrance;
+}) {
+  const [folded, fold] = useFolded(entrance);
+  const [animated] = useState(() => !entrance.played && !prefersStill());
+  const rootRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    loadRules();
-  }, [loadRules]);
-
-  if (loading) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "200px",
-          color: "var(--fg-dim)",
-          fontSize: "14px",
-        }}
-      >
-        Cargando reglas...
-      </div>
+  useLayoutEffect(() => {
+    entrance.played = true;
+    const root = rootRef.current;
+    if (!animated || !root) return;
+    const parts = (name: string) =>
+      root.querySelectorAll<HTMLElement>(`[data-part="${name}"]`);
+    const show = createEntrance(COLOR);
+    show.framed(root, entrance);
+    parts("bar").forEach((bar) => show.reveal(bar, GROW_MS + 80));
+    parts("number").forEach((number, i) =>
+      show.reveal(number, GROW_MS + 200 + i * 60),
     );
-  }
+    parts("text").forEach((line, i) =>
+      show.enter(line, GROW_MS + 320 + i * 60, {
+        transform: "translateX(-12px)",
+      }),
+    );
+    return show.cancel;
+  }, [animated, entrance]);
 
   return (
-    <div style={{ paddingTop: "8px" }}>
-      <h1 style={{ fontSize: "24px", fontWeight: 700, marginBottom: "24px" }}>
-        Reglas
-      </h1>
-
-      <div
-        style={{
-          fontSize: "14px",
-          lineHeight: 1.8,
-          color: "var(--fg-muted)",
-          whiteSpace: "pre-wrap",
-          maxWidth: "700px",
-        }}
+    <div>
+      {folded && (
+        <button className={styles.folded} onClick={() => fold(false)}>
+          <i aria-hidden="true" />
+          reglas — abrir
+        </button>
+      )}
+      <section
+        ref={rootRef}
+        className={`${effects.still} ${styles.rules}`}
+        hidden={folded}
+        aria-label="Reglas"
       >
-        {rules}
-      </div>
+        <RulesSheet text={text} onFold={() => fold(true)} />
+      </section>
     </div>
+  );
+}
+
+/** The rules on their own: the front page shows them without a session. */
+export function RulesSheet({
+  text,
+  onFold,
+}: {
+  text: string;
+  onFold?: () => void;
+}) {
+  const { intro, rules } = parseRules(text);
+  return (
+    <>
+      <div className={styles.bar} data-part="bar">
+        <h2>reglas</h2>
+        <span>léelas antes de empezar</span>
+        {onFold && (
+          <button
+            className={styles.close}
+            onClick={onFold}
+            aria-label="Plegar las reglas"
+            title="Plegar"
+          >
+            X
+          </button>
+        )}
+      </div>
+      <div className={styles.sheet} data-part="frame">
+        {intro && <p className={styles.intro}>{intro}</p>}
+        {rules.length === 0 ? (
+          <p className={styles.intro}>Todavía no hay reglas publicadas.</p>
+        ) : (
+          <ol>
+            {rules.map((rule, i) => (
+              <li key={i}>
+                <b data-part="number" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </b>
+                <p data-part="text">{rule}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </>
   );
 }
