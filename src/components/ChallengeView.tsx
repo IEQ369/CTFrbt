@@ -18,6 +18,7 @@ import {
   markSolved,
   subscribeSolved,
 } from "@/lib/terminal/solved";
+import { celebrate } from "@/lib/celebration";
 import { fetchCached } from "@/lib/terminal/cache";
 import { categoryColor } from "@/lib/art/challenge-look";
 import {
@@ -503,9 +504,9 @@ export default function ChallengeView({
         if (data.alreadySubmitted) {
           toast("Esa flag ya estaba registrada", { icon: "ℹ️" });
         } else {
-          toast.success(
-            `+${data.points} pts — ${data.message === "Correct!" ? "¡Correcto!" : data.message}`,
-          );
+          celebrate(data.points, manyFlags && foundFlags + 1 < flags.length);
+          // What the author wrote about the solution, if anything.
+          if (data.message !== "Correct!") toast.success(data.message);
         }
         onSolved?.();
         markSolved(challenge.id);
