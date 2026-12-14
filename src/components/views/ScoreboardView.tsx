@@ -25,6 +25,7 @@ import {
   type Scoreboard,
 } from "@/lib/terminal/scoreboard";
 import { useFolded } from "@/lib/terminal/useFolded";
+import { Hat, Lights } from "@/themes/christmas/Lights";
 import styles from "./ScoreboardView.module.css";
 
 const REFRESH_MS = 30_000;
@@ -87,6 +88,7 @@ export function ScoreboardView({
     parts("name").forEach((name, i) =>
       show.reveal(name, GROW_MS + 200 + i * 90),
     );
+    parts("decor").forEach((item) => show.enter(item, GROW_MS + 500, {}, 400));
     parts("row").forEach((row, i) =>
       show.enter(row, GROW_MS + 380 + Math.min(i, CASCADE) * 35, {
         transform: "translateX(-16px)",
@@ -124,6 +126,8 @@ export function ScoreboardView({
             X
           </button>
         </div>
+
+        <Lights />
 
         {podium.length > 0 ? (
           <ol className={styles.podium}>
@@ -212,6 +216,7 @@ function Place({
         size={team.rank === 1 ? 190 : 150}
         delay={delay}
       />
+      {team.rank === 1 && <Hat />}
       <div className={styles.name} data-part="name">
         <b>{team.rank}</b>
         <span title={team.name}>{team.name}</span>
