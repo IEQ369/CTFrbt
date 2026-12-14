@@ -4,8 +4,9 @@ import dynamic from "next/dynamic";
 import { Component, type ComponentType, type ReactNode } from "react";
 import type { ThemeName } from ".";
 
-/** Behind the window, around it, and in the pause screen. */
-type Place = "backdrop" | "frame" | "pause";
+/** Behind the window, around it, in the pause screen, and over all of it when
+ * a flag is accepted. */
+type Place = "backdrop" | "frame" | "pause" | "solved";
 
 // Each theme is its own chunk: it is only downloaded when active.
 const LAYERS: Record<ThemeName, Record<Place, ComponentType>> = {
@@ -13,6 +14,7 @@ const LAYERS: Record<ThemeName, Record<Place, ComponentType>> = {
     backdrop: dynamic(() => import("./christmas/Snow"), { ssr: false }),
     frame: dynamic(() => import("./christmas/Garland"), { ssr: false }),
     pause: dynamic(() => import("./christmas/Tree"), { ssr: false }),
+    solved: dynamic(() => import("./christmas/Burst"), { ssr: false }),
   },
 };
 
