@@ -53,3 +53,11 @@
   align-self: center;
   color: #b4b4b4;
 }
+@media (max-width: 768px) {
+  .actions {
+    gap: 8px;
+  }
+  .actions a {
+    padding-inline: 14px;
+  }
+}
