@@ -45,7 +45,7 @@ const MESSAGES: Record<string, string> = {
   "flagPrefix may only contain letters, digits, '-' and '_'":
     "El prefijo solo admite letras, números, - y _.",
   "No team flag has been issued for this challenge yet":
-    "Todavía no tienes una flag para este reto: inicia la instancia.",
+    "Todavía no tienes una flag para este reto. Si tiene instancia, iníciala; si no, avisa a un organizador.",
   "Challenge is locked": "El reto está bloqueado.",
   "challengeId and flag are required": "Faltan el reto o la flag.",
   "challengeId is required": "Falta el reto.",
