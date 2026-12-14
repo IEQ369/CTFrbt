@@ -1,0 +1,309 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { backdropTick } from "@/lib/backdrop";
+import { STRIDE, letterPoints } from "@/lib/logo/points";
+import {
+  BASE_MATERIALS,
+  SYMBOLS,
+  cellLook,
+  clamp,
+  clearGrid,
+  createGrid,
+  drawPoints,
+  restingPose,
+  type Material,
+} from "@/lib/logo/scene";
+
+const WEBSITE = "https://www.scesi.org";
+const MAX_DPR = 1.5;
+const MAX_STEP = 0.12; // seconds; a paused tab must not make it jump
+const COLUMNS = 104; // cells per logo width
+const MIN_CELL = 5; // px
+const STILL_TIME = 8; // the moment shown with reduced motion
+const DRAG_PX = 6; // less than this is a click
+const HOVER_TONES = ["#5e0000", "#8f0000", "#c00000", "#e60000", "#ff2020"];
+
+/** Every symbol in every color, drawn once; frames only copy from here. */
+function drawSymbols(
+  materials: Material[],
+  cell: number,
+  font: string,
+): HTMLCanvasElement {
+  const sheet = document.createElement("canvas");
+  sheet.width = cell * SYMBOLS.length;
+  sheet.height = cell * materials.length;
+  const ctx = sheet.getContext("2d");
+  if (!ctx) throw new Error("2D canvas unavailable");
+  ctx.font = `700 ${cell * 1.06}px ${font}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  materials.forEach(({ tones }, row) =>
+    tones.forEach((color, i) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(i * cell, row * cell, cell, cell);
+      ctx.clip();
+      ctx.fillStyle = color;
+      if (SYMBOLS[i] === ".") {
+        const dot = Math.max(1, cell * 0.24);
+        const gap = (cell - dot) / 2;
+        ctx.fillRect(i * cell + gap, row * cell + gap, dot, dot);
+      } else {
+        ctx.fillText(SYMBOLS[i], (i + 0.5) * cell, (row + 0.55) * cell);
+      }
+      ctx.restore();
+    }),
+  );
+  return sheet;
+}
+
+function startLogo(canvas: HTMLCanvasElement): () => void {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return () => {};
+
+  const family = getComputedStyle(document.body)
+    .getPropertyValue("--font-roboto-mono")
+    .trim();
+  const font = family ? `${family}, monospace` : "monospace";
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const letters = letterPoints();
+  let grid = createGrid(1, 1, 1);
+  let painted = new Uint8Array(1);
+  let cell = 1; // device px
+  let symbols: HTMLCanvasElement;
+  let hovered = false;
+  let handle = 0;
+  let last = 0;
+  let tick = 0;
+  let time = 0;
+
+  // Turned by hand; on release it goes back by itself.
+  const hand = { x: 0, y: 0, speed: 0 };
+  let grab: { x: number; y: number; moved: number } | null = null;
+
+  const loadSymbols = () => {
+    const [letter, ...rest] = BASE_MATERIALS;
+    const tones = hovered ? HOVER_TONES : letter.tones;
+    symbols = drawSymbols([{ ...letter, tones }, ...rest], cell, font);
+    painted.fill(255); // repaint everything
+  };
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const { innerWidth, innerHeight } = window;
+    const size = Math.max(1, Math.min(innerWidth * 0.62, innerHeight * 1.12));
+    cell = Math.round(Math.max(MIN_CELL, size / COLUMNS) * dpr);
+    const columns = Math.ceil((Math.min(innerWidth, size * 1.4) * dpr) / cell);
+    const rows = Math.ceil((Math.min(innerHeight, size * 0.95) * dpr) / cell);
+    grid = createGrid(columns, rows, (size * dpr) / cell);
+    painted = new Uint8Array(columns * rows);
+    canvas.width = columns * cell;
+    canvas.height = rows * cell;
+    canvas.style.width = `${canvas.width / dpr}px`;
+    canvas.style.height = `${canvas.height / dpr}px`;
+    loadSymbols();
+  };
+
+  const paint = () => {
+    const { cells, columns } = grid;
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i] === painted[i]) continue;
+      painted[i] = cells[i];
+      const x = (i % columns) * cell;
+      const y = Math.floor(i / columns) * cell;
+      ctx.clearRect(x, y, cell, cell);
+      if (!cells[i]) continue;
+      const { material, level } = cellLook(cells[i]);
+      ctx.drawImage(
+        symbols,
+        level * cell,
+        material * cell,
+        cell,
+        cell,
+        x,
+        y,
+        cell,
+        cell,
+      );
+    }
+  };
+
+  const render = (seconds: number) => {
+    if (!grab) {
+      hand.x += hand.speed;
+      hand.speed *= 0.93;
+      const back = Math.exp(-seconds * 0.9);
+      hand.x = Math.atan2(Math.sin(hand.x), Math.cos(hand.x)) * back;
+      hand.y *= back;
+    }
+    const pose = restingPose(time);
+    pose.turnY += hand.x;
+    pose.turnX += hand.y;
+    clearGrid(grid);
+    drawPoints(grid, letters, letters.length / STRIDE, pose, time);
+    paint();
+  };
+
+  const frame = (now: number) => {
+    handle = requestAnimationFrame(frame);
+    // While it is being turned it answers at once.
+    if (!grab && backdropTick(now) === tick) return;
+    tick = backdropTick(now);
+    const gap = now - last;
+    last = now;
+    const seconds = Math.min(gap / 1000, MAX_STEP);
+    time += seconds;
+    try {
+      render(seconds);
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const stop = () => {
+    cancelAnimationFrame(handle);
+    handle = 0;
+  };
+
+  const update = () => {
+    stop();
+    if (motion.matches) {
+      time = STILL_TIME;
+      render(0);
+    } else if (!document.hidden) {
+      last = performance.now();
+      handle = requestAnimationFrame(frame);
+    }
+  };
+
+  const onResize = () => {
+    resize();
+    if (motion.matches) update();
+  };
+
+  /** Over the figure itself, not over the empty space around it. */
+  const isOver = (event: PointerEvent) => {
+    const box = canvas.getBoundingClientRect();
+    const column = Math.floor(
+      ((event.clientX - box.left) / box.width) * grid.columns,
+    );
+    const row = Math.floor(
+      ((event.clientY - box.top) / box.height) * grid.rows,
+    );
+    for (let y = row - 1; y <= row + 1; y++) {
+      for (let x = column - 1; x <= column + 1; x++) {
+        if (x < 0 || x >= grid.columns) continue;
+        if (grid.cells[y * grid.columns + x]) return true;
+      }
+    }
+    return false;
+  };
+
+  const setHovered = (value: boolean) => {
+    if (value === hovered) return;
+    hovered = value;
+    canvas.style.cursor = value ? "pointer" : "";
+    loadSymbols();
+    if (motion.matches) paint();
+  };
+
+  const onDown = (event: PointerEvent) => {
+    if (event.button !== 0 || !isOver(event)) return;
+    grab = { x: event.clientX, y: event.clientY, moved: 0 };
+    canvas.setPointerCapture(event.pointerId);
+  };
+  const onMove = (event: PointerEvent) => {
+    if (!grab) {
+      setHovered(event.pointerType === "mouse" && isOver(event));
+      return;
+    }
+    const dx = event.clientX - grab.x;
+    const dy = event.clientY - grab.y;
+    grab = {
+      x: event.clientX,
+      y: event.clientY,
+      moved: grab.moved + Math.abs(dx) + Math.abs(dy),
+    };
+    if (motion.matches || grab.moved < DRAG_PX) return;
+    hand.speed = dx * 0.008;
+    hand.x += hand.speed;
+    hand.y = clamp(hand.y + dy * 0.006, -0.9, 0.9);
+  };
+  const onUp = () => {
+    const clicked = grab && grab.moved < DRAG_PX;
+    grab = null;
+    if (clicked) window.open(WEBSITE, "_blank", "noopener,noreferrer");
+  };
+  const onCancel = () => {
+    grab = null;
+  };
+  const onLeave = () => setHovered(false);
+
+  const dispose = () => {
+    stop();
+    window.removeEventListener("resize", onResize);
+    document.removeEventListener("visibilitychange", update);
+    motion.removeEventListener("change", update);
+    canvas.removeEventListener("pointerdown", onDown);
+    canvas.removeEventListener("pointermove", onMove);
+    canvas.removeEventListener("pointerup", onUp);
+    canvas.removeEventListener("pointercancel", onCancel);
+    canvas.removeEventListener("pointerleave", onLeave);
+  };
+
+  // It is decoration: if it fails it disappears and the platform keeps working.
+  const fail = (error: unknown) => {
+    dispose();
+    canvas.style.display = "none";
+    console.warn("Logo disabled:", error);
+  };
+
+  try {
+    resize();
+    update();
+  } catch (error) {
+    fail(error);
+    return dispose;
+  }
+  window.addEventListener("resize", onResize);
+  document.addEventListener("visibilitychange", update);
+  motion.addEventListener("change", update);
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onCancel);
+  canvas.addEventListener("pointerleave", onLeave);
+
+  return dispose;
+}
+
+/** SCESI in 3D made of symbols, behind the window. A click opens its website. */
+export default function ScesiLogo() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (ref.current) return startLogo(ref.current);
+  }, []);
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 0,
+        display: "grid",
+        placeItems: "center",
+        overflow: "hidden",
+        background: "#000",
+      }}
+    >
+      <canvas
+        ref={ref}
+        role="img"
+        aria-label="Logo de SCESI"
+        style={{ touchAction: "none", animation: "none" }}
+      />
+    </div>
+  );
+}
