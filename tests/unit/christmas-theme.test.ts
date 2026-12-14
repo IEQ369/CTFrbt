@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { LETTERS, STRIDE, letterBox } from "@/lib/logo/points";
+import { BASE_MATERIALS } from "@/lib/logo/scene";
 import { activeTheme } from "@/themes";
 import {
   advance,
@@ -8,6 +10,7 @@ import {
   LAYER_NAMES,
   LAYERS,
 } from "@/themes/christmas/flakes";
+import christmasLogo from "@/themes/christmas/hat";
 import { pickColor } from "@/themes/christmas/palette";
 
 const screen = { width: 1280, height: 720 };
@@ -97,5 +100,29 @@ describe("snow", () => {
     const shape = crystal(6, [[0.5, 0.3]]);
     expect(shape).toMatch(/^[-\\|/* \n]+$/);
     expect(new Set(shape.split("\n").map((l) => l.length)).size).toBe(1);
+  });
+});
+
+describe("hat on the logo", () => {
+  const hat = christmasLogo();
+  const last = BASE_MATERIALS.length + hat.materials.length;
+
+  it("stays the same size however much it swings", () => {
+    const sizes = [-1, 0, 1].map((swing) => hat.points(3, swing).count);
+    expect(new Set(sizes).size).toBe(1);
+    expect(sizes[0] * STRIDE).toBe(hat.points(3, 0).data.length);
+  });
+
+  it("is made of its own materials, over the first S", () => {
+    const { data, count } = hat.points(3, 0);
+    const s = letterBox(LETTERS[0]);
+    let highest = -Infinity;
+    for (let i = 0; i < count * STRIDE; i += STRIDE) {
+      expect(data[i + 6]).toBeGreaterThanOrEqual(BASE_MATERIALS.length);
+      expect(data[i + 6]).toBeLessThan(last);
+      expect(data[i]).toBeLessThan(s.right + 0.05);
+      highest = Math.max(highest, data[i + 1]);
+    }
+    expect(highest).toBeGreaterThan(s.top);
   });
 });

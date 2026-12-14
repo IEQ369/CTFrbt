@@ -38,7 +38,7 @@ export default async function RootLayout({
     <html lang="en" data-theme={theme ?? undefined}>
       <body className={`${robotoMono.variable} ${inter.variable}`}>
         <Providers session={session}>
-          <ScesiLogo />
+          <ScesiLogo theme={theme} />
           {theme && <ThemeLayer theme={theme} />}
           <TerminalWindow session={session}>{children}</TerminalWindow>
           <Toaster

@@ -1,12 +1,21 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { backdropTick, setBackdropCovered } from "@/lib/backdrop";
-import { LETTERS, STRIDE, isInside, letterPoints } from "@/lib/logo/points";
 import {
+  LETTER,
+  LETTERS,
+  STRIDE,
+  isInside,
+  letterPoints,
+} from "@/lib/logo/points";
+import {
+  BASE_MATERIALS,
   cellLook,
   clearGrid,
   createGrid,
   drawPoints,
   restingPose,
+  type Grid,
+  type Pose,
 } from "@/lib/logo/scene";
 
 const points = letterPoints();
@@ -33,6 +42,10 @@ describe("letterPoints", () => {
   });
 });
 
+/** The plain logo, without a theme. */
+const drawLogo = (grid: Grid, pose: Pose, time: number) =>
+  drawPoints(grid, points, count, pose, time, BASE_MATERIALS, false);
+
 describe("drawPoints", () => {
   // Same proportions as the canvas: 1.4 x 0.95 logo widths.
   const grid = createGrid(146, 99, 104);
@@ -41,7 +54,7 @@ describe("drawPoints", () => {
     const { columns, rows, cells } = grid;
     for (let time = 0; time < 45; time += 1.5) {
       clearGrid(grid);
-      drawPoints(grid, points, count, restingPose(time), time);
+      drawLogo(grid, restingPose(time), time);
       expect(cells.filter(Boolean).length).toBeGreaterThan(1000);
       cells.forEach((cell, i) => {
         if (!cell) return;
@@ -53,10 +66,19 @@ describe("drawPoints", () => {
     }
   });
 
+  it("has nothing from a theme unless there is one", () => {
+    clearGrid(grid);
+    drawLogo(grid, restingPose(40), 40);
+    const materials = [...grid.cells]
+      .filter(Boolean)
+      .map((c) => cellLook(c).material);
+    expect(new Set(materials)).toEqual(new Set([LETTER]));
+  });
+
   it("keeps the front bright and the sides dark, so the name is readable", () => {
     clearGrid(grid);
     const pose = { turnX: 0, turnY: 0.5, float: 0 };
-    drawPoints(grid, points, count, pose, 0);
+    drawLogo(grid, pose, 0);
     const levels = [...grid.cells]
       .filter(Boolean)
       .map((c) => cellLook(c).level);

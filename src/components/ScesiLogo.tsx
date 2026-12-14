@@ -12,8 +12,11 @@ import {
   createGrid,
   drawPoints,
   restingPose,
+  type Decoration,
   type Material,
 } from "@/lib/logo/scene";
+import type { ThemeName } from "@/themes";
+import { loadDecoration } from "@/themes/logo";
 
 const WEBSITE = "https://www.scesi.org";
 const MAX_DPR = 1.5;
@@ -58,7 +61,10 @@ function drawSymbols(
   return sheet;
 }
 
-function startLogo(canvas: HTMLCanvasElement): () => void {
+function startLogo(
+  canvas: HTMLCanvasElement,
+  theme: ThemeName | null,
+): () => void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
 
@@ -68,6 +74,8 @@ function startLogo(canvas: HTMLCanvasElement): () => void {
   const font = family ? `${family}, monospace` : "monospace";
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const letters = letterPoints();
+  let decoration: Decoration | null = null;
+  let materials = BASE_MATERIALS;
   let grid = createGrid(1, 1, 1);
   let painted = new Uint8Array(1);
   let cell = 1; // device px
@@ -77,13 +85,16 @@ function startLogo(canvas: HTMLCanvasElement): () => void {
   let last = 0;
   let tick = 0;
   let time = 0;
+  let disposed = false;
 
   // Turned by hand; on release it goes back by itself.
   const hand = { x: 0, y: 0, speed: 0 };
   let grab: { x: number; y: number; moved: number } | null = null;
+  // The tip of the hat arrives late to each turn.
+  const tip = { turn: 0, swing: 0, speed: 0 };
 
   const loadSymbols = () => {
-    const [letter, ...rest] = BASE_MATERIALS;
+    const [letter, ...rest] = materials;
     const tones = hovered ? HOVER_TONES : letter.tones;
     symbols = drawSymbols([{ ...letter, tones }, ...rest], cell, font);
     painted.fill(255); // repaint everything
@@ -103,6 +114,14 @@ function startLogo(canvas: HTMLCanvasElement): () => void {
     canvas.style.width = `${canvas.width / dpr}px`;
     canvas.style.height = `${canvas.height / dpr}px`;
     loadSymbols();
+  };
+
+  const moveHat = (turn: number, seconds: number) => {
+    const speed = seconds ? clamp((turn - tip.turn) / seconds, -4, 4) : 0;
+    const step = Math.min(seconds, 0.05);
+    tip.turn = turn;
+    tip.speed += ((-speed * 0.32 - tip.swing) * 26 - tip.speed * 3.2) * step;
+    tip.swing += tip.speed * step;
   };
 
   const paint = () => {
@@ -140,8 +159,16 @@ function startLogo(canvas: HTMLCanvasElement): () => void {
     const pose = restingPose(time);
     pose.turnY += hand.x;
     pose.turnX += hand.y;
+    moveHat(pose.turnY, seconds);
     clearGrid(grid);
-    drawPoints(grid, letters, letters.length / STRIDE, pose, time);
+    const snowy = decoration?.snowy ?? false;
+    const draw = (data: Float32Array, count: number) =>
+      drawPoints(grid, data, count, pose, time, materials, snowy);
+    draw(letters, letters.length / STRIDE);
+    if (decoration) {
+      const { data, count } = decoration.points(time, tip.swing);
+      draw(data, count);
+    }
     paint();
   };
 
@@ -241,6 +268,7 @@ function startLogo(canvas: HTMLCanvasElement): () => void {
   const onLeave = () => setHovered(false);
 
   const dispose = () => {
+    disposed = true;
     stop();
     window.removeEventListener("resize", onResize);
     document.removeEventListener("visibilitychange", update);
@@ -275,16 +303,27 @@ function startLogo(canvas: HTMLCanvasElement): () => void {
   canvas.addEventListener("pointercancel", onCancel);
   canvas.addEventListener("pointerleave", onLeave);
 
+  if (theme) {
+    loadDecoration(theme)
+      .then((loaded) => {
+        if (disposed) return;
+        decoration = loaded;
+        materials = [...BASE_MATERIALS, ...loaded.materials];
+        loadSymbols();
+        if (motion.matches) update();
+      })
+      .catch((error) => console.warn("Logo without theme:", error));
+  }
   return dispose;
 }
 
 /** SCESI in 3D made of symbols, behind the window. A click opens its website. */
-export default function ScesiLogo() {
+export default function ScesiLogo({ theme }: { theme: ThemeName | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (ref.current) return startLogo(ref.current);
-  }, []);
+    if (ref.current) return startLogo(ref.current, theme);
+  }, [theme]);
 
   return (
     <div

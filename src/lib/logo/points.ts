@@ -8,6 +8,11 @@ export type Letter = Contour[];
 export const STRIDE = 8;
 
 export const LETTER = 0;
+/** Top of a letter: where snow can settle. Otherwise it is just a letter. */
+export const CAP = 1;
+/** A theme numbers its own materials from here. */
+export const FIRST_THEME_MATERIAL = 2;
+
 /** "scesi" (the dot apart) and, under it, "UMSS". */
 export const LETTERS: Letter[] = outlines.map((letter) =>
   letter.map((flat) =>
@@ -22,6 +27,7 @@ const BIG_LETTERS = 6;
 const STEP = 0.0062; // between points; well under the size of a cell
 const DEPTH = 0.044;
 const BEVEL = 0.013;
+const CAP_HEIGHT = 0.035;
 
 export interface Box {
   left: number;
@@ -111,8 +117,9 @@ export function letterPoints(letters: Letter[] = LETTERS): Float32Array {
         const t = (i + 0.5) / count;
         const py = y + dy * t;
         const grain = random();
+        const cap = big && ny > 0.5 && py > box.top - CAP_HEIGHT;
         for (let z = bevel - depth; z <= depth - bevel; z += STEP)
-          out.push(x + dx * t, py, z, nx, ny, 0, LETTER, grain);
+          out.push(x + dx * t, py, z, nx, ny, 0, cap ? CAP : LETTER, grain);
       }
     }
 
