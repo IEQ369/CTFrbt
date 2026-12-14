@@ -62,6 +62,7 @@ export default function TeamIconSelector({
         const catalog = await loadIconCatalog();
         setIcons(catalog);
       } catch {
+        iconCatalogPromise = null; // opening it again retries
         setLoadError("No se pudieron cargar los iconos");
       }
       setLoading(false);

@@ -477,7 +477,8 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
     }
     try {
       const profile = await loadProfile(session.user.isAdmin === true);
-      const path = await loadIconPath(profile.logo.icon);
+      // Without its drawing the profile still opens, and asks for it again.
+      const path = await loadIconPath(profile.logo.icon).catch(() => "");
       foldViews();
       appendOutput(
         <div style={{ margin: "16px 0" }}>
