@@ -143,6 +143,20 @@
   background: rgba(255, 255, 255, 0.04);
   font-size: 13px;
 }
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.palette button {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #000;
+}
+.palette button[aria-pressed="true"] {
+  outline: 2px solid var(--fg);
+}
 .colors {
   display: flex;
   flex-wrap: wrap;

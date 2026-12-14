@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import icons from "@/lib/art/challenge-icons.json";
 import {
   CHALLENGE_ART,
+  PALETTE,
   categoryColor,
   challengeArt,
   difficultyLevel,
@@ -41,6 +42,14 @@ describe("challengeArt", () => {
     const all = ids(60);
     for (const id of all)
       expect(CHALLENGE_ART).toContain(challengeArt(id, all));
+  });
+});
+
+describe("PALETTE", () => {
+  it("offers each category color once, as a color the server accepts", () => {
+    expect(new Set(PALETTE).size).toBe(PALETTE.length);
+    expect(PALETTE).toContain(categoryColor("web"));
+    for (const color of PALETTE) expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
 

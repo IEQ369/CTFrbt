@@ -45,6 +45,8 @@ const CATEGORY_COLORS: Record<string, string> = {
   blockchain: "#d1f7ff",
   misc: "#ff9be0",
 };
+/** The same colors, offered as ready-made ones for a logo. */
+export const PALETTE = [...new Set(Object.values(CATEGORY_COLORS))];
 const OTHER_COLORS = ["#9be564", "#8fb8ff", "#ffc48f"];
 
 const LEVELS = [

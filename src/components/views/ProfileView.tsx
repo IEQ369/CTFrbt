@@ -14,6 +14,7 @@ import toast from "react-hot-toast";
 import TeamIconSelector from "@/components/admin/TeamIconSelector";
 import ArtFrame from "@/components/ui/ArtFrame";
 import effects from "@/components/ui/effects.module.css";
+import { PALETTE } from "@/lib/art/challenge-look";
 import { COLOR_REGEX, loadIconPath, visibleAccent } from "@/lib/art/gi-icons";
 import { serverMessage } from "@/lib/server-messages";
 import { invalidateCache } from "@/lib/terminal/cache";
@@ -293,6 +294,20 @@ export function ProfileView({
 
         {draft && (
           <div className={styles.pane}>
+            <div className={styles.palette}>
+              {PALETTE.map((ready) => (
+                <button
+                  key={ready}
+                  aria-label={`Color ${ready}`}
+                  aria-pressed={color.toLowerCase() === ready}
+                  style={{ background: ready }}
+                  onClick={() => {
+                    setDelay(null);
+                    setDraft({ ...draft, color: ready });
+                  }}
+                />
+              ))}
+            </div>
             <div className={styles.colors}>
               <input
                 type="color"
