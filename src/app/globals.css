@@ -1200,6 +1200,11 @@ a:hover {
     border: none;
   }
 
+  /* The event clock is also at the bottom. */
+  .title-actions > span {
+    display: none;
+  }
+
   .status-bar {
     gap: 12px;
     font-size: 10px;

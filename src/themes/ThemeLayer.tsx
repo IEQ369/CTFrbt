@@ -4,9 +4,16 @@ import dynamic from "next/dynamic";
 import { Component, type ComponentType, type ReactNode } from "react";
 import type { ThemeName } from ".";
 
+/** Behind the window, around it, and in the pause screen. */
+type Place = "backdrop" | "frame" | "pause";
+
 // Each theme is its own chunk: it is only downloaded when active.
-const LAYERS: Record<ThemeName, ComponentType> = {
-  christmas: dynamic(() => import("./christmas/Snow"), { ssr: false }),
+const LAYERS: Record<ThemeName, Record<Place, ComponentType>> = {
+  christmas: {
+    backdrop: dynamic(() => import("./christmas/Snow"), { ssr: false }),
+    frame: dynamic(() => import("./christmas/Garland"), { ssr: false }),
+    pause: dynamic(() => import("./christmas/Tree"), { ssr: false }),
+  },
 };
 
 // A theme is decoration: if it fails to load or render it disappears and the
@@ -26,19 +33,14 @@ class ThemeBoundary extends Component<
   }
 }
 
-// What goes around the window, over it.
-const FRAMES: Record<ThemeName, ComponentType> = {
-  christmas: dynamic(() => import("./christmas/Garland"), { ssr: false }),
-};
-
 export default function ThemeLayer({
   theme,
-  frame = false,
+  place,
 }: {
   theme: ThemeName;
-  frame?: boolean;
+  place: Place;
 }) {
-  const Layer = (frame ? FRAMES : LAYERS)[theme];
+  const Layer = LAYERS[theme][place];
   return (
     <ThemeBoundary>
       <Layer />

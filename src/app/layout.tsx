@@ -44,10 +44,12 @@ export default async function RootLayout({
       <body className={`${robotoMono.variable} ${inter.variable}`}>
         <Providers session={session}>
           <ScesiLogo theme={theme} />
-          {theme && <ThemeLayer theme={theme} />}
+          {theme && <ThemeLayer theme={theme} place="backdrop" />}
           <Intro firstVisit={firstVisit} theme={theme}>
-            <TerminalWindow session={session}>{children}</TerminalWindow>
-            {theme && <ThemeLayer theme={theme} frame />}
+            <TerminalWindow session={session} theme={theme}>
+              {children}
+            </TerminalWindow>
+            {theme && <ThemeLayer theme={theme} place="frame" />}
           </Intro>
           <Toaster
             position="top-center"

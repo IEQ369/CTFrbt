@@ -6,7 +6,6 @@ import { isAway, watchPresence } from "@/lib/presence";
 import { STRIDE, letterPoints } from "@/lib/logo/points";
 import {
   BASE_MATERIALS,
-  cellLook,
   clamp,
   clearGrid,
   createGrid,
@@ -14,7 +13,7 @@ import {
   restingPose,
   type Decoration,
 } from "@/lib/logo/scene";
-import { drawSymbols } from "@/lib/logo/symbols";
+import { drawSymbols, paintGrid, symbolFont } from "@/lib/logo/symbols";
 import type { ThemeName } from "@/themes";
 import { loadDecoration } from "@/themes/logo";
 
@@ -34,10 +33,7 @@ function startLogo(
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
 
-  const family = getComputedStyle(document.body)
-    .getPropertyValue("--font-roboto-mono")
-    .trim();
-  const font = family ? `${family}, monospace` : "monospace";
+  const font = symbolFont();
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const letters = letterPoints();
   let decoration: Decoration | null = null;
@@ -90,29 +86,7 @@ function startLogo(
     tip.swing += tip.speed * step;
   };
 
-  const paint = () => {
-    const { cells, columns } = grid;
-    for (let i = 0; i < cells.length; i++) {
-      if (cells[i] === painted[i]) continue;
-      painted[i] = cells[i];
-      const x = (i % columns) * cell;
-      const y = Math.floor(i / columns) * cell;
-      ctx.clearRect(x, y, cell, cell);
-      if (!cells[i]) continue;
-      const { material, level } = cellLook(cells[i]);
-      ctx.drawImage(
-        symbols,
-        level * cell,
-        material * cell,
-        cell,
-        cell,
-        x,
-        y,
-        cell,
-        cell,
-      );
-    }
-  };
+  const paint = () => paintGrid(ctx, symbols, grid, painted, cell);
 
   const render = (seconds: number) => {
     if (!grab) {

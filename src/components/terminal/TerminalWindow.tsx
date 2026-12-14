@@ -13,6 +13,7 @@ import CRTSettings from "./CRTSettings";
 import GameTimer from "../admin/GameTimer";
 import { useIntroPhase, type IntroPhase } from "../Intro";
 import { setBackdropCovered } from "@/lib/backdrop";
+import type { ThemeName } from "@/themes";
 import { HOST_NAME } from "@/lib/brand";
 import { useRunCommand } from "@/lib/terminal/useRunCommand";
 
@@ -29,9 +30,11 @@ const isNarrow = () => window.matchMedia("(max-width: 768px)").matches;
 export default function TerminalWindow({
   children,
   session,
+  theme,
 }: {
   children: React.ReactNode;
   session: Session | null;
+  theme: ThemeName | null;
 }) {
   const [isMinimized, setIsMinimized] = useState(false);
   const [listOpen, setListOpen] = useState<boolean | null>(null);
@@ -119,7 +122,7 @@ export default function TerminalWindow({
               )}
               <div className="main-panel">
                 <div className="main-content">
-                  {blocked ? <EventPauseScreen /> : children}
+                  {blocked ? <EventPauseScreen theme={theme} /> : children}
                 </div>
               </div>
             </div>

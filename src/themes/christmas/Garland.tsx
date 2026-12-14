@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useIntroPhase } from "@/components/Intro";
 import { isAway, watchPresence } from "@/lib/presence";
 import { buildGarland } from "./garland-shape";
-import { drawSymbols } from "@/lib/logo/symbols";
+import { drawSymbols, symbolFont } from "@/lib/logo/symbols";
 import styles from "./Garland.module.css";
 
 const TURN_MS = 1400; // a color turns off, then the next one
@@ -38,14 +38,7 @@ function start(strips: HTMLCanvasElement[]): () => void {
     const cell = Math.round((small ? 5 : 6) * dpr);
     const size = cell / dpr;
     const shape = buildGarland(box, size);
-    const family = getComputedStyle(document.body)
-      .getPropertyValue("--font-roboto-mono")
-      .trim();
-    const sheet = drawSymbols(
-      MATERIALS,
-      cell,
-      family ? `${family}, monospace` : "monospace",
-    );
+    const sheet = drawSymbols(MATERIALS, cell, symbolFont());
     const { innerWidth: W, innerHeight: H } = window;
     const band = Math.ceil(40 / size) * size;
     const middle = Math.floor((H - band * 2) / size) * size;
