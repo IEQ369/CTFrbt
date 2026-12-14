@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { backdropTick } from "@/lib/backdrop";
+import { isAway, watchPresence } from "@/lib/presence";
 import { STRIDE, letterPoints } from "@/lib/logo/points";
 import {
   BASE_MATERIALS,
@@ -198,7 +199,9 @@ function startLogo(
     if (motion.matches) {
       time = STILL_TIME;
       render(0);
-    } else if (!document.hidden) {
+    } else if (isAway()) {
+      render(0);
+    } else {
       last = performance.now();
       handle = requestAnimationFrame(frame);
     }
@@ -206,7 +209,7 @@ function startLogo(
 
   const onResize = () => {
     resize();
-    if (motion.matches) update();
+    if (!handle) update();
   };
 
   /** Over the figure itself, not over the empty space around it. */
@@ -232,7 +235,7 @@ function startLogo(
     hovered = value;
     canvas.style.cursor = value ? "pointer" : "";
     loadSymbols();
-    if (motion.matches) paint();
+    if (!handle) paint();
   };
 
   const onDown = (event: PointerEvent) => {
@@ -271,7 +274,7 @@ function startLogo(
     disposed = true;
     stop();
     window.removeEventListener("resize", onResize);
-    document.removeEventListener("visibilitychange", update);
+    unwatch();
     motion.removeEventListener("change", update);
     canvas.removeEventListener("pointerdown", onDown);
     canvas.removeEventListener("pointermove", onMove);
@@ -287,6 +290,7 @@ function startLogo(
     console.warn("Logo disabled:", error);
   };
 
+  const unwatch = watchPresence(update);
   try {
     resize();
     update();
@@ -295,7 +299,6 @@ function startLogo(
     return dispose;
   }
   window.addEventListener("resize", onResize);
-  document.addEventListener("visibilitychange", update);
   motion.addEventListener("change", update);
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
