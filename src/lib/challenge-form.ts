@@ -48,7 +48,7 @@ export type ChallengeTab = "general" | "flag" | "files" | "container";
 export const EMPTY_CHALLENGE: ChallengeValues = {
   title: "",
   description: "",
-  category: "web",
+  category: "",
   difficulty: "easy",
   points: 100,
   link: "",
@@ -95,7 +95,7 @@ export function validateChallenge(
 
   if (!values.title.trim()) return general("Escribe un título.");
   if (!values.description.trim()) return general("Escribe una descripción.");
-  if (!values.category.trim()) return general("Escribe una categoría.");
+  if (!values.category.trim()) return general("Elige una categoría.");
   if (!validNumber(values.points))
     return general("Los puntos deben ser un número entero, cero o más.");
   if (values.link && !/^https?:\/\/\S+$/i.test(values.link))
