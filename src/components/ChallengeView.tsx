@@ -544,6 +544,12 @@ export default function ChallengeView({
     try {
       const res = await fetch(`/api/hints?challengeId=${challenge.id}`);
       const data = await res.json();
+      if (!res.ok) {
+        toast.error(
+          serverMessage(data.error, "No se pudieron cargar las pistas"),
+        );
+        return;
+      }
       setHints(data.hints || []);
       setHintsLoaded(true);
     } catch {
