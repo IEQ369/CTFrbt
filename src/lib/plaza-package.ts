@@ -84,13 +84,14 @@ function readChallenge(raw: unknown): PackageChallenge {
   for (const field of ["titulo", "descripcion", "categoria", "dificultad"]) {
     if (!isText(raw[field])) fail(`al reto ${id} le falta ${field}`);
   }
-  const points = Number(raw.puntos);
-  if (
-    raw.puntos === null ||
-    raw.puntos === "" ||
-    !Number.isInteger(points) ||
-    points < 0
-  ) {
+  // Only a number, or text with a number: Number() would also take true or [500].
+  const points =
+    typeof raw.puntos === "number"
+      ? raw.puntos
+      : isText(raw.puntos)
+        ? Number(raw.puntos)
+        : NaN;
+  if (!Number.isInteger(points) || points < 0) {
     fail(`el reto ${id} no tiene puntos válidos`);
   }
   return {
@@ -117,12 +118,14 @@ export function readPlazaPackage(zipData: Buffer): PlazaPackage {
     entries = new AdmZip(zipData)
       .getEntries()
       .filter((entry) => !(entry as { temporary?: boolean }).temporary);
-  } catch {
+  } catch (error) {
+    // adm-zip refuses repeated names by itself.
+    if (String(error).includes("Duplicate entry name"))
+      fail("tiene nombres repetidos");
     fail("no es un ZIP legible");
   }
 
   const names = entries.map((entry) => entry.entryName);
-  if (new Set(names).size !== names.length) fail("tiene nombres repetidos");
   if (!names.every(isSafePath)) fail("tiene rutas que salen de su carpeta");
   if (
     entries.some(
