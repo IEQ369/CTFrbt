@@ -10,6 +10,7 @@ import {
   FiLogOut,
 } from "react-icons/fi";
 import { signOut, useSession } from "next-auth/react";
+import { rememberOrigin } from "@/lib/terminal/entrance";
 import type { Session } from "next-auth";
 import { useTerminal } from "@/lib/terminal/TerminalContext";
 import { fetchCached } from "@/lib/terminal/cache";
@@ -78,6 +79,7 @@ function TreeItem({
       if (pathname !== "/dashboard") {
         router.push("/dashboard");
       }
+      rememberOrigin(e.currentTarget);
       executeCommand(node.command);
     }
   };
@@ -174,7 +176,7 @@ export default function Sidebar({ session }: { session: Session | null }) {
       },
       { label: "scoreboard", icon: "file", command: "scoreboard" },
       { label: "rules", icon: "file", command: "rules" },
-      { label: "team", icon: "file", command: "team" },
+      { label: "perfil", icon: "file", command: "perfil" },
       ...(isAdmin
         ? [{ label: "admin", icon: "file" as const, href: "/admin" }]
         : []),

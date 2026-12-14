@@ -7,7 +7,9 @@ import { ScoreboardView } from "@/components/views/ScoreboardView";
 import { RulesView } from "@/components/views/RulesView";
 import { challengeArtPaths } from "@/lib/art/challenge-look";
 import { foldViews, newEntrance } from "./entrance";
-import { TeamView } from "@/components/views/TeamView";
+import { loadProfile } from "./profile";
+import { DEFAULT_ICON, loadIconPath } from "@/lib/art/gi-icons";
+import { ProfileView } from "@/components/views/ProfileView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
 import { fetchCached, invalidateCache } from "./cache";
@@ -181,8 +183,8 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
             reglas
           </li>
           <li>
-            <span style={{ color: "var(--fg)" }}>team</span> - Muestra tu equipo
-            (el líder puede cambiar icono y color)
+            <span style={{ color: "var(--fg)" }}>perfil</span> - Muestra tus
+            puntos y tu logo, y deja cambiarlo
           </li>
           <li>
             <span style={{ color: "var(--fg)" }}>
@@ -403,6 +405,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
               onSolved={() => {
                 invalidateCache("/api/challenges");
                 invalidateCache("/api/leaderboard");
+                invalidateCache("/api/teams");
               }}
               onInstanceChanged={() => {
                 invalidateCache("/api/challenges");
@@ -467,9 +470,32 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
     appendOutput(<RulesView />, "view");
   },
 
-  team: (args, { appendOutput }) => {
-    appendOutput(<TeamView />, "view");
+  perfil: async (args, { appendOutput, session }) => {
+    if (!session?.user) {
+      appendOutput("Inicia sesión para ver tu perfil.", "error");
+      return;
+    }
+    try {
+      const profile = await loadProfile();
+      const path = await loadIconPath(profile.team?.icon ?? DEFAULT_ICON);
+      foldViews();
+      appendOutput(
+        <div style={{ margin: "16px 0" }}>
+          <ProfileView
+            initial={profile}
+            initialPath={path}
+            entrance={newEntrance()}
+          />
+        </div>,
+        "view",
+      );
+    } catch {
+      appendOutput("No se pudo leer tu perfil.", "error");
+    }
   },
+
+  /** The name it had before; the event may still be played in teams. */
+  team: (args, ctx) => COMMAND_REGISTRY.perfil(args, ctx),
 
   passwd: async (args, ctx) => {
     if (!ctx.session?.user) {
@@ -685,6 +711,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         );
         invalidateCache("/api/challenges");
         invalidateCache("/api/leaderboard");
+        invalidateCache("/api/teams");
         markSolved(challengeId);
       } else {
         ctx.appendOutput(

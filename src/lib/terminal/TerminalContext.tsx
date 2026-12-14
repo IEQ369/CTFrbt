@@ -20,7 +20,7 @@ import {
   parseCommand,
   promptEcho,
 } from "./parser";
-import { forgetOrigin } from "./entrance";
+import { foldOnCommand, forgetOrigin } from "./entrance";
 import { useSession } from "next-auth/react";
 
 const MAX_HISTORY = 30; // Cantidad de comandos a mantener (cada uno genera 2 bloques: eco + salida)
@@ -174,6 +174,8 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
         clearTerminalPrompt(ctx);
         appendOutput("Solicitud cancelada.", "system");
       }
+
+      foldOnCommand();
 
       // Echo command back to terminal
       appendOutput(

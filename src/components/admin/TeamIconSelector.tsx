@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { IconType } from "react-icons";
+import type { IconType } from "react-icons";
+import { loadIcons } from "@/lib/art/gi-icons";
 
 interface IconData {
   name: string;
@@ -20,13 +21,12 @@ let iconCatalogPromise: Promise<IconData[]> | null = null;
 
 function loadIconCatalog(): Promise<IconData[]> {
   if (!iconCatalogPromise) {
-    iconCatalogPromise = import("react-icons/gi").then((module) => {
-      const moduleIcons = module as unknown as Record<string, IconType>;
+    iconCatalogPromise = loadIcons().then((moduleIcons) => {
       return Object.keys(moduleIcons)
         .filter((name) => name.startsWith("Gi"))
         .map((name) => ({
           name,
-          component: moduleIcons[name] as IconType,
+          component: moduleIcons[name],
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
     });

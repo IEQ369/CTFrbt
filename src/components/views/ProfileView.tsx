@@ -1,0 +1,332 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import { useSession } from "next-auth/react";
+import toast from "react-hot-toast";
+import TeamIconSelector from "@/components/admin/TeamIconSelector";
+import ArtFrame from "@/components/ui/ArtFrame";
+import effects from "@/components/ui/effects.module.css";
+import {
+  COLOR_REGEX,
+  DEFAULT_COLOR,
+  DEFAULT_ICON,
+  loadIconPath,
+  visibleAccent,
+} from "@/lib/art/gi-icons";
+import { serverMessage } from "@/lib/server-messages";
+import { invalidateCache } from "@/lib/terminal/cache";
+import {
+  GROW_MS,
+  createEntrance,
+  onFoldViews,
+  prefersStill,
+  type Entrance,
+} from "@/lib/terminal/entrance";
+import { loadProfile, type Profile } from "@/lib/terminal/profile";
+import TeamForms from "./TeamForms";
+import styles from "./ProfileView.module.css";
+
+export function ProfileView({
+  initial,
+  initialPath,
+  entrance,
+}: {
+  initial: Profile;
+  /** Outline of the player's logo. */
+  initialPath: string;
+  entrance: Entrance;
+}) {
+  const { data: session } = useSession();
+  const [profile, setProfile] = useState(initial);
+  const [path, setPath] = useState(initialPath);
+  const [folded, setFolded] = useState(entrance.folded);
+  const [animated] = useState(() => !entrance.played && !prefersStill());
+  // When to draw the logo: with the entrance, again for a new logo, or at once.
+  const [delay, setDelay] = useState(animated ? GROW_MS + 70 : null);
+  // What is being tried on; the server only hears about it on save.
+  const [draft, setDraft] = useState<{ icon: string; color: string } | null>(
+    null,
+  );
+  const [saving, setSaving] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
+
+  const { team, individual, challenges } = profile;
+  const saved = {
+    icon: team?.icon || DEFAULT_ICON,
+    color: COLOR_REGEX.test(team?.color ?? "") ? team!.color : DEFAULT_COLOR,
+  };
+  const icon = draft?.icon ?? saved.icon;
+  const color =
+    draft && COLOR_REGEX.test(draft.color) ? draft.color : saved.color;
+  const accent = visibleAccent(color);
+  const [entranceColor] = useState(accent);
+
+  const reload = useCallback(async () => {
+    try {
+      setProfile(await loadProfile());
+    } catch {
+      /* keep what is on screen */
+    }
+  }, []);
+
+  // `initial` is a copy from when it was opened: points change meanwhile.
+  useEffect(() => {
+    if (!folded) void reload();
+  }, [folded, reload]);
+
+  useEffect(() => {
+    let current = true;
+    loadIconPath(icon).then(
+      (outline) => current && setPath(outline),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [icon]);
+
+  const fold = useCallback(
+    (value: boolean) => {
+      entrance.folded = value;
+      setFolded(value);
+    },
+    [entrance],
+  );
+  useEffect(() => onFoldViews(() => fold(true), "next-command"), [fold]);
+
+  useLayoutEffect(() => {
+    entrance.played = true;
+    const root = rootRef.current;
+    if (!animated || !root) return;
+    const parts = (name: string) =>
+      root.querySelectorAll<HTMLElement>(`[data-part="${name}"]`);
+    const show = createEntrance(entranceColor);
+    show.framed(root, entrance, 130);
+    parts("bar").forEach((bar) => show.reveal(bar, GROW_MS + 80));
+    parts("stat").forEach((stat, i) =>
+      show.reveal(stat, GROW_MS + 200 + i * 65),
+    );
+    parts("solved").forEach((block, i) =>
+      show.enter(
+        block,
+        GROW_MS + 380 + Math.min(i * 28, 600),
+        { transform: "scaleY(0)" },
+        110,
+      ),
+    );
+    parts("pane").forEach((pane) => show.enter(pane, GROW_MS + 500, {}));
+    return show.cancel;
+  }, [animated, entrance, entranceColor]);
+
+  const save = async () => {
+    if (!draft) return;
+    if (!COLOR_REGEX.test(draft.color)) {
+      toast.error("El color debe ser un código como #ff00aa");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/teams", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(serverMessage(data.error, "No se pudo guardar"));
+        return;
+      }
+      setProfile((now) =>
+        now.team ? { ...now, team: { ...now.team, ...data.team } } : now,
+      );
+      invalidateCache("/api/teams");
+      invalidateCache("/api/leaderboard");
+      setDraft(null);
+      toast.success("Logo guardado");
+    } catch {
+      toast.error("Error de conexión");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!team) {
+    return individual ? (
+      <p style={{ color: "var(--fg-muted)" }}>
+        Tu cuenta no compite: no tiene puntos ni logo.
+      </p>
+    ) : (
+      <TeamForms
+        onTeam={() => {
+          for (const url of ["teams", "leaderboard", "challenges"])
+            invalidateCache(`/api/${url}`);
+          void reload();
+        }}
+      />
+    );
+  }
+
+  const solved = challenges.filter((c) => c.isSolved).length;
+  const canCustomize =
+    individual ||
+    team.members.some((m) => m.id === session?.user?.id && m.isTeamLeader);
+  const title = individual ? (session?.user?.name ?? team.name) : team.name;
+
+  return (
+    <div style={{ "--c": accent } as CSSProperties}>
+      {folded && (
+        <button className={styles.folded} onClick={() => fold(false)}>
+          <i aria-hidden="true" />
+          perfil — abrir
+        </button>
+      )}
+      <section
+        ref={rootRef}
+        className={`${effects.still} ${styles.profile}`}
+        hidden={folded}
+        aria-label="Perfil"
+      >
+        <div className={styles.bar} data-part="bar">
+          <b>{profile.rank ? `#${profile.rank}` : "–"}</b>
+          <h2>{title}</h2>
+          <span>@{session?.user?.alias}</span>
+          <button
+            className={styles.close}
+            onClick={() => fold(true)}
+            aria-label="Plegar el perfil"
+            title="Plegar"
+          >
+            X
+          </button>
+        </div>
+
+        <div className={styles.middle}>
+          <div className={styles.column}>
+            <div className={styles.stat} data-part="stat">
+              <b>{team.score}</b>
+              <small>puntos</small>
+            </div>
+            <div className={styles.stat} data-part="stat">
+              <b>{profile.rank ? `#${profile.rank}` : "–"}</b>
+              <small>
+                puesto de {profile.ranked}
+                {profile.frozen && " (tabla congelada)"}
+              </small>
+            </div>
+          </div>
+          <ArtFrame path={path} color={color} size={260} delay={delay} />
+          <div className={styles.column}>
+            <div className={styles.stat} data-part="stat">
+              <b>
+                {solved} / {challenges.length}
+              </b>
+              <small>retos resueltos</small>
+            </div>
+            {canCustomize ? (
+              <button
+                className={`${styles.stat} ${styles.customize}`}
+                data-part="stat"
+                aria-expanded={draft !== null}
+                onClick={() => setDraft(draft ? null : saved)}
+              >
+                <b>personalizar</b>
+                <small>logo y color</small>
+              </button>
+            ) : (
+              <div className={styles.stat} data-part="stat">
+                <b>{team.members.length}</b>
+                <small>miembros</small>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {challenges.length > 0 && (
+          <>
+            <div className={styles.solved} aria-hidden="true">
+              {challenges.map((c) => (
+                <i
+                  key={c.id}
+                  data-part="solved"
+                  data-solved={c.isSolved}
+                  title={c.title}
+                />
+              ))}
+            </div>
+            <p className={styles.note} data-part="pane">
+              un bloque por reto
+            </p>
+          </>
+        )}
+
+        {draft && (
+          <div className={styles.pane}>
+            <div className={styles.colors}>
+              <input
+                type="color"
+                aria-label="Elegir color"
+                value={color}
+                onChange={(e) => {
+                  setDelay(null);
+                  setDraft({ ...draft, color: e.target.value });
+                }}
+              />
+              <input
+                type="text"
+                className="form-input"
+                aria-label="Código del color"
+                value={draft.color}
+                maxLength={7}
+                spellCheck={false}
+                onChange={(e) => {
+                  setDelay(null);
+                  setDraft({ ...draft, color: e.target.value });
+                }}
+              />
+              <button className="btn" onClick={() => setDraft(null)}>
+                Cancelar
+              </button>
+              <button
+                className="btn btn-primary"
+                disabled={saving}
+                onClick={save}
+              >
+                {saving ? "Guardando..." : "Guardar"}
+              </button>
+            </div>
+            <TeamIconSelector
+              value={draft.icon}
+              color={color}
+              onChange={(name) => {
+                setDelay(prefersStill() ? null : 0);
+                setDraft({ ...draft, icon: name });
+              }}
+            />
+          </div>
+        )}
+
+        {!individual && (
+          <div className={styles.pane} data-part="pane">
+            <ul>
+              {team.members.map((m) => (
+                <li key={m.id}>
+                  {m.name} (@{m.alias}){m.isTeamLeader && " — líder"}
+                </li>
+              ))}
+            </ul>
+            <p className={styles.note}>
+              Código para invitar: <code>{team.code}</code>
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
