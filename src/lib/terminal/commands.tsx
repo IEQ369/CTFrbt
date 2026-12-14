@@ -12,6 +12,7 @@ import { loadIconPath } from "@/lib/art/gi-icons";
 import { ProfileView } from "@/components/views/ProfileView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
+import { replayIntro } from "@/lib/intro/replay";
 import { fetchCached, invalidateCache } from "./cache";
 import {
   complete,
@@ -145,6 +146,10 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           <li>
             <span style={{ color: "var(--fg)" }}>challenges</span> - Muestra los
             retos disponibles
+          </li>
+          <li>
+            <span style={{ color: "var(--fg)" }}>intro</span> - Repite la
+            entrada
           </li>
           <li>
             <span style={{ color: "var(--fg)" }}>logout</span> - Cierra la
@@ -452,6 +457,14 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       }
       return;
     }
+  },
+
+  intro: (args, { appendOutput }) => {
+    if (replayIntro()) return;
+    appendOutput(
+      "Tu dispositivo tiene las animaciones desactivadas.",
+      "system",
+    );
   },
 
   logout: async (args, { appendOutput }) => {

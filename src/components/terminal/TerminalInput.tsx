@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { HOST_NAME } from "@/lib/brand";
 import { useTerminal } from "@/lib/terminal/TerminalContext";
 import { useSession } from "next-auth/react";
+import { useIntroPhase } from "../Intro";
 
 export default function TerminalInput() {
   const { state, submitInput, appendOutput } = useTerminal();
@@ -38,6 +39,13 @@ export default function TerminalInput() {
 
     return () => document.removeEventListener("click", handleGlobalClick);
   }, []);
+
+  // The entry hides the window, and nothing hidden can have the focus.
+  const introPhase = useIntroPhase();
+  useEffect(() => {
+    if (introPhase === "opening")
+      inputRef.current?.focus({ preventScroll: true });
+  }, [introPhase]);
 
   const handleKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
