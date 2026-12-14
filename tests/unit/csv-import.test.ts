@@ -6,6 +6,7 @@ import {
   guessUserColumns,
   parseCsv,
   parseCsvTable,
+  quoteCsv,
 } from "@/lib/csv-import";
 
 describe("parseCsv", () => {
@@ -123,5 +124,17 @@ describe("guessUserColumns", () => {
       email: "",
       mode: "",
     });
+  });
+});
+
+describe("quoteCsv", () => {
+  it("quotes a cell and keeps formulas from running", () => {
+    expect(quoteCsv('ana "la" 1')).toBe('"ana ""la"" 1"');
+    expect(quoteCsv("ana@umss.edu")).toBe('"ana@umss.edu"');
+    expect(quoteCsv('=HYPERLINK("x")&"@a.b"')).toBe(
+      `"'=HYPERLINK(""x"")&""@a.b"""`,
+    );
+    for (const first of ["+", "-", "@"])
+      expect(quoteCsv(`${first}1@a.b`)).toBe(`"'${first}1@a.b"`);
   });
 });
