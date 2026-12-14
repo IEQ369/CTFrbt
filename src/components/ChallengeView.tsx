@@ -814,6 +814,8 @@ export default function ChallengeView({
                     onChange={(e) => setFlag(e.target.value)}
                     placeholder={`${flagPrefix}{...}`}
                     aria-label="Flag"
+                    autoComplete="off"
+                    spellCheck={false}
                   />
                   <button
                     type="submit"
