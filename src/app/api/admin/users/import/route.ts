@@ -6,6 +6,11 @@ import { prisma } from "@/lib/prisma";
 import { getEventMode, lockEventMode } from "@/lib/event-mode";
 import { AliasTakenError, createUnit } from "@/lib/participants";
 import { generateTempPassword } from "@/lib/credential-email";
+import {
+  createMailTransport,
+  mailSettings,
+  sendCredentialEmail,
+} from "@/lib/mailer";
 import { BcryptBusyError, withBcryptSlot } from "@/lib/bcrypt-limit";
 import {
   isValidEmail,
@@ -36,6 +41,8 @@ interface ParsedRow {
   mode: ParticipationMode;
   email: string;
   tempPassword: string;
+  emailStatus: "sent" | "pending";
+  emailError?: string;
 }
 
 /** An alias conflicts with an existing account or unit; nothing was imported. */
@@ -46,7 +53,9 @@ class ConflictError extends Error {}
  *
  * All-or-nothing: every row passes the same validators the admin form uses,
  * and the whole batch is refused when any row fails. The response carries the
- * temporary passwords once; they are never stored.
+ * temporary passwords once; they are never stored. Credential emails are sent
+ * after the commit; rows that could not be emailed stay "pending" in the
+ * report for manual distribution.
  */
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -248,7 +257,15 @@ export async function POST(request: Request) {
       return;
     }
     seen.set(alias, row);
-    valid.push({ row, alias, name, mode, email, tempPassword });
+    valid.push({
+      row,
+      alias,
+      name,
+      mode,
+      email,
+      tempPassword,
+      emailStatus: "pending",
+    });
   });
 
   // Refuse the batch when any row failed; nothing is stored.
@@ -375,6 +392,40 @@ export async function POST(request: Request) {
     );
   }
 
+  // Delivery happens after the commit: an SMTP failure must not undo the
+  // accounts. Rows without email or with a failing SMTP stay "pending" in the
+  // report for manual distribution.
+  const settings = mailSettings();
+  if (!settings) {
+    console.warn("MAIL_* not configured; credential emails marked as pending");
+  }
+  const transport = settings ? createMailTransport(settings) : null;
+  for (const entry of valid) {
+    if (entry.email === "") {
+      entry.emailError = "sin email en el CSV";
+      continue;
+    }
+    if (!settings || !transport) {
+      entry.emailError = "SMTP no configurado (MAIL_HOST/MAIL_PORT/MAIL_FROM)";
+      continue;
+    }
+    const result = await sendCredentialEmail(
+      transport,
+      settings.from,
+      entry.email,
+      entry.alias,
+      entry.tempPassword,
+    );
+    if (result.ok) {
+      entry.emailStatus = "sent";
+    } else {
+      console.warn(
+        `Credential email to ${entry.alias} failed: ${result.error}`,
+      );
+      entry.emailError = result.error;
+    }
+  }
+
   return NextResponse.json(
     {
       created: valid.map((entry) => ({
@@ -383,6 +434,8 @@ export async function POST(request: Request) {
         tempPassword: entry.tempPassword,
         email: entry.email,
         participationMode: entry.mode,
+        emailStatus: entry.emailStatus,
+        ...(entry.emailError ? { emailError: entry.emailError } : {}),
       })),
       count: valid.length,
     },

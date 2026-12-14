@@ -126,3 +126,43 @@ export interface UserImportMapping {
   /** Mode applied to every row when no mode column is mapped. */
   modeDefault?: string;
 }
+
+/** Header patterns that preselect the import columns; the organizer can change them. */
+const ALIAS_PATTERN = /nickname|alias|usuario/i;
+const NAME_PATTERN = /nombre/i;
+const NAME_EXCLUDE = /institucion|trabaja/i;
+const MODE_PATTERN = /modalidad/i;
+const EMAIL_PATTERN = /correo|e-?mail/i;
+
+/**
+ * Best-guess column for each import field from the header names
+ * (Google-Forms style). Returns "" when nothing matches; the modal lets the
+ * organizer fix any guess.
+ *
+ * @param headers the trimmed CSV headers
+ * @returns the guessed column per field
+ */
+export function guessUserColumns(headers: string[]): {
+  alias: string;
+  name: string;
+  email: string;
+  mode: string;
+} {
+  // Match against accent-stripped, lowercased text so "institución" is
+  // excluded and "Correo" matches "correo electrónico".
+  const fold = (value: string) =>
+    value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  const first = (pattern: RegExp, exclude?: RegExp) =>
+    headers.find(
+      (header) => pattern.test(fold(header)) && !exclude?.test(fold(header)),
+    ) ?? "";
+  return {
+    alias: first(ALIAS_PATTERN),
+    name: first(NAME_PATTERN, NAME_EXCLUDE),
+    email: first(EMAIL_PATTERN),
+    mode: first(MODE_PATTERN),
+  };
+}

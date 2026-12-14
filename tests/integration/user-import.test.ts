@@ -2,7 +2,18 @@ vi.mock("next-auth", () => ({
   getServerSession: vi.fn(),
 }));
 
-import { describe, expect, it, vi } from "vitest";
+const { mailSettingsMock, sendCredentialEmailMock } = vi.hoisted(() => ({
+  mailSettingsMock: vi.fn(),
+  sendCredentialEmailMock: vi.fn(),
+}));
+
+vi.mock("@/lib/mailer", () => ({
+  mailSettings: mailSettingsMock,
+  createMailTransport: vi.fn(() => ({})),
+  sendCredentialEmail: sendCredentialEmailMock,
+}));
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/admin/users/import/route";
 import { MAX_CSV_CHARS } from "@/lib/csv-import";
 import { prisma } from "../helpers/db";
@@ -28,6 +39,17 @@ const csvOf = (headers: string[], rows: string[][]) =>
   [headers, ...rows].map((cells) => cells.join(",")).join("\n");
 
 describe("admin users import", () => {
+  beforeEach(() => {
+    // vi.fn() keeps its call history across tests; start each test clean.
+    vi.clearAllMocks();
+    mailSettingsMock.mockReturnValue({
+      host: "localhost",
+      port: 1025,
+      from: "CTF SCESI-UMSS <noreply@test.local>",
+    });
+    sendCredentialEmailMock.mockResolvedValue({ ok: true });
+  });
+
   it("rejects non-admins", async () => {
     mockSession(await createUser());
     const res = await post({
@@ -276,5 +298,106 @@ describe("admin users import", () => {
     });
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("excede");
+  });
+
+  it("sends the credential email to each participant with email", async () => {
+    await asAdmin();
+    const csv = csvOf(
+      ["Nickname", "Nombre", "Correo"],
+      [
+        ["ana", "Ana", "ana@umss.edu"],
+        ["beto", "Beto", "beto@umss.edu"],
+      ],
+    );
+    const res = await post({
+      csv,
+      mapping: {
+        alias: "Nickname",
+        name: "Nombre",
+        email: "Correo",
+        modeDefault: "IN_PERSON",
+      },
+    });
+    expect(res.status).toBe(201);
+
+    const body = await res.json();
+    expect(
+      body.created.map((row: { emailStatus: string }) => row.emailStatus),
+    ).toEqual(["sent", "sent"]);
+    expect(sendCredentialEmailMock).toHaveBeenCalledTimes(2);
+    expect(sendCredentialEmailMock).toHaveBeenCalledWith(
+      expect.anything(),
+      "CTF SCESI-UMSS <noreply@test.local>",
+      "ana@umss.edu",
+      "ana",
+      expect.any(String),
+    );
+  });
+
+  it("keeps the accounts and marks the email pending when SMTP fails", async () => {
+    sendCredentialEmailMock.mockResolvedValue({
+      ok: false,
+      error: "ECONNREFUSED",
+    });
+    await asAdmin();
+    const csv = csvOf(
+      ["Nickname", "Nombre", "Correo"],
+      [["ana", "Ana", "ana@umss.edu"]],
+    );
+    const res = await post({
+      csv,
+      mapping: {
+        alias: "Nickname",
+        name: "Nombre",
+        email: "Correo",
+        modeDefault: "IN_PERSON",
+      },
+    });
+    expect(res.status).toBe(201);
+
+    const body = await res.json();
+    expect(body.created[0].emailStatus).toBe("pending");
+    expect(body.created[0].emailError).toContain("ECONNREFUSED");
+    expect(await prisma.user.count({ where: { alias: "ana" } })).toBe(1);
+  });
+
+  it("marks every email pending when SMTP is not configured", async () => {
+    mailSettingsMock.mockReturnValue(null);
+    await asAdmin();
+    const csv = csvOf(
+      ["Nickname", "Nombre", "Correo"],
+      [["ana", "Ana", "ana@umss.edu"]],
+    );
+    const res = await post({
+      csv,
+      mapping: {
+        alias: "Nickname",
+        name: "Nombre",
+        email: "Correo",
+        modeDefault: "IN_PERSON",
+      },
+    });
+    expect(res.status).toBe(201);
+
+    const body = await res.json();
+    expect(body.created[0].emailStatus).toBe("pending");
+    expect(body.created[0].emailError).toContain("MAIL_");
+    expect(sendCredentialEmailMock).not.toHaveBeenCalled();
+    expect(await prisma.user.count({ where: { alias: "ana" } })).toBe(1);
+  });
+
+  it("marks rows without email as pending for manual distribution", async () => {
+    await asAdmin();
+    const csv = csvOf(["Nickname", "Nombre"], [["ana", "Ana"]]);
+    const res = await post({
+      csv,
+      mapping: { alias: "Nickname", name: "Nombre", modeDefault: "IN_PERSON" },
+    });
+    expect(res.status).toBe(201);
+
+    const body = await res.json();
+    expect(body.created[0].emailStatus).toBe("pending");
+    expect(body.created[0].emailError).toContain("sin email");
+    expect(sendCredentialEmailMock).not.toHaveBeenCalled();
   });
 });

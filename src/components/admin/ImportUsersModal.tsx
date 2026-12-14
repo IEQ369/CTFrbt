@@ -6,6 +6,7 @@ import AdminModal from "./AdminModal";
 import {
   MAX_CSV_CHARS,
   CsvParseError,
+  guessUserColumns,
   parseCsvTable,
   type CsvTable,
   type UserImportMapping,
@@ -18,20 +19,8 @@ interface CredentialRow {
   tempPassword: string;
   email: string;
   participationMode: string;
-}
-
-/** Header patterns that preselect the columns; the organizer can change them. */
-const ALIAS_PATTERN = /nickname|alias|usuario/i;
-const NAME_PATTERN = /nombre/i;
-const NAME_EXCLUDE = /institucion|trabaja/i;
-const MODE_PATTERN = /modalidad/i;
-const EMAIL_PATTERN = /correo|e-?mail/i;
-
-function guess(headers: string[], pattern: RegExp, exclude?: RegExp): string {
-  const header = headers.find(
-    (candidate) => pattern.test(candidate) && !exclude?.test(candidate),
-  );
-  return header ?? "";
+  emailStatus: "sent" | "pending";
+  emailError?: string;
 }
 
 const quoteCsv = (value: string) => `"${value.replace(/"/g, '""')}"`;
@@ -80,12 +69,12 @@ export default function ImportUsersModal({
       const parsed = parseCsvTable(text);
       setCsvText(text);
       setTable(parsed);
-      setAliasCol(guess(parsed.headers, ALIAS_PATTERN));
-      setNameCol(guess(parsed.headers, NAME_PATTERN, NAME_EXCLUDE));
-      setEmailCol(guess(parsed.headers, EMAIL_PATTERN));
-      const mode = guess(parsed.headers, MODE_PATTERN);
-      setModeCol(mode);
-      setModeSource(mode === "" ? "auto" : "column");
+      const guessed = guessUserColumns(parsed.headers);
+      setAliasCol(guessed.alias);
+      setNameCol(guessed.name);
+      setEmailCol(guessed.email);
+      setModeCol(guessed.mode);
+      setModeSource(guessed.mode === "" ? "auto" : "column");
     } catch (err) {
       setCsvText("");
       setTable(null);
@@ -128,8 +117,16 @@ export default function ImportUsersModal({
         if (Array.isArray(data.errors)) setRowErrors(data.errors);
         return;
       }
-      setReport(data.created as CredentialRow[]);
-      toast.success(`${data.count} participantes importados`);
+      const created = data.created as CredentialRow[];
+      setReport(created);
+      const pending = created.filter(
+        (row) => row.emailStatus === "pending",
+      ).length;
+      toast.success(
+        pending > 0
+          ? `${data.count} participantes importados · ${pending} emails pendientes`
+          : `${data.count} participantes importados`,
+      );
       onImported();
     } catch {
       setError("No se pudo conectar con el servidor. Prueba de nuevo.");
@@ -141,9 +138,17 @@ export default function ImportUsersModal({
   const downloadReport = () => {
     if (report === null) return;
     const lines = [
-      "alias,contraseña,email,modalidad",
+      "alias,contraseña,email,modalidad,email_estado",
       ...report.map((row) =>
-        [row.alias, row.tempPassword, row.email, row.participationMode]
+        [
+          row.alias,
+          row.tempPassword,
+          row.email,
+          row.participationMode,
+          row.emailStatus === "sent"
+            ? "enviado"
+            : `pendiente${row.emailError ? `: ${row.emailError}` : ""}`,
+        ]
           .map(quoteCsv)
           .join(","),
       ),
@@ -189,6 +194,9 @@ export default function ImportUsersModal({
     >
       {(close) => {
         if (report !== null) {
+          const pending = report.filter(
+            (row) => row.emailStatus === "pending",
+          ).length;
           return (
             <div>
               <p
@@ -201,6 +209,19 @@ export default function ImportUsersModal({
                 Descargá el reporte ahora: las contraseñas temporales no se
                 vuelven a mostrar y no se guardan en la base de datos.
               </p>
+              {pending > 0 && (
+                <p
+                  style={{
+                    margin: "0 0 12px",
+                    fontSize: "13px",
+                    color: "var(--warning)",
+                  }}
+                >
+                  {pending} email(s) pendientes (fallo de SMTP o sin email): ese
+                  participante no recibió su password — repartilo manualmente
+                  desde este reporte.
+                </p>
+              )}
               <div style={{ maxHeight: "320px", overflowY: "auto" }}>
                 <table className="table">
                   <thead>
@@ -208,6 +229,7 @@ export default function ImportUsersModal({
                       <th>Usuario</th>
                       <th>Contraseña temporal</th>
                       <th>Email</th>
+                      <th>Estado</th>
                       <th>Modalidad</th>
                     </tr>
                   </thead>
@@ -224,6 +246,20 @@ export default function ImportUsersModal({
                           {row.tempPassword}
                         </td>
                         <td>{row.email || "—"}</td>
+                        <td>
+                          {row.emailStatus === "sent" ? (
+                            <span style={{ color: "var(--success)" }}>
+                              enviado
+                            </span>
+                          ) : (
+                            <span
+                              style={{ color: "var(--warning)" }}
+                              title={row.emailError}
+                            >
+                              pendiente
+                            </span>
+                          )}
+                        </td>
                         <td>
                           {row.participationMode === "IN_PERSON"
                             ? "Presencial"

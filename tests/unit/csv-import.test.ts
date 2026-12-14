@@ -3,6 +3,7 @@ import {
   CsvParseError,
   MAX_CSV_ROWS,
   columnIndex,
+  guessUserColumns,
   parseCsv,
   parseCsvTable,
 } from "@/lib/csv-import";
@@ -69,5 +70,58 @@ describe("columnIndex", () => {
   it("finds the first match and returns -1 when absent", () => {
     expect(columnIndex(["a", "b", "a"], "a")).toBe(0);
     expect(columnIndex(["a", "b"], "z")).toBe(-1);
+  });
+});
+
+describe("guessUserColumns", () => {
+  it("preselects Google-Forms-style columns", () => {
+    expect(
+      guessUserColumns([
+        "Marca temporal",
+        "Nickname",
+        "Nombre y apellido",
+        "Correo electronico",
+        "Comprobante de pago (imagen)",
+      ]),
+    ).toEqual({
+      alias: "Nickname",
+      name: "Nombre y apellido",
+      email: "Correo electronico",
+      mode: "",
+    });
+  });
+
+  it("skips institution-ish columns when guessing the name", () => {
+    const guess = guessUserColumns([
+      "Nombre de la institución",
+      "¿En qué trabaja?",
+      "Nombre y apellido",
+    ]);
+    expect(guess.name).toBe("Nombre y apellido");
+  });
+
+  it("matches an accented email header", () => {
+    const guess = guessUserColumns([
+      "Usuario",
+      "Nombre",
+      "Dirección de correo electrónico",
+    ]);
+    expect(guess.email).toBe("Dirección de correo electrónico");
+    expect(guess.alias).toBe("Usuario");
+  });
+
+  it("matches a mode column", () => {
+    expect(guessUserColumns(["Usuario", "Nombre", "Modalidad"]).mode).toBe(
+      "Modalidad",
+    );
+  });
+
+  it("returns empty strings when nothing matches", () => {
+    expect(guessUserColumns(["a", "b"])).toEqual({
+      alias: "",
+      name: "",
+      email: "",
+      mode: "",
+    });
   });
 });
