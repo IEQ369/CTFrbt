@@ -7,6 +7,7 @@ import { ChallengeData } from "@/components/ChallengeView";
 import ExpiryCountdown from "@/components/ExpiryCountdown";
 import { fetchCached } from "@/lib/terminal/cache";
 import { subscribeSolved } from "@/lib/terminal/solved";
+import { rememberOrigin } from "@/lib/terminal/entrance";
 import { quotePath } from "@/lib/terminal/paths";
 
 export function CategoryView({ category }: { category: string }) {
@@ -96,8 +97,9 @@ export function CategoryView({ category }: { category: string }) {
           <div
             key={challenge.id}
             className={`card ${challenge.isSolved ? "solved" : ""} ${challenge.isLocked ? "locked" : ""}`}
-            onClick={() => {
+            onClick={(e) => {
               if (!challenge.isLocked) {
+                rememberOrigin(e.currentTarget);
                 executeCommand(
                   `cat ${quotePath(`~/challenges/${category}/${challenge.id}.txt`)}`,
                 );

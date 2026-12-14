@@ -20,6 +20,7 @@ import {
   parseCommand,
   promptEcho,
 } from "./parser";
+import { forgetOrigin } from "./entrance";
 import { useSession } from "next-auth/react";
 
 const MAX_HISTORY = 30; // Cantidad de comandos a mantener (cada uno genera 2 bloques: eco + salida)
@@ -196,6 +197,7 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
 
   const submitInput = useCallback(
     async (input: string) => {
+      forgetOrigin();
       if (!hasActivePrompt()) return executeCommand(input);
       if (!input) return;
       // "system" blocks are not offered by the arrow-key history.
