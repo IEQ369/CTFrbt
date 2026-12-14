@@ -112,10 +112,6 @@ Everything the app needs (see `.env.example` and `.env.prod`):
    Creates `admin/admin123` plus the dev teams — change the admin password
    before the event.
 
-   For a real event skip the seed: sign up on the site and, inside the app
-   container, run `tsx scripts/grant-admin.ts <alias>` (`pnpm admin:grant
-   <alias>` from the source) to make that account the first admin.
-
 3. **Edge forwarding**: open the app port **and** the **20000–60000** range
    on the public edge toward the VM. Players' instances are unreachable
    without the range.
