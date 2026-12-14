@@ -481,7 +481,10 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       foldViews();
       appendOutput(
         <div style={{ margin: "16px 0" }}>
-          <ScoreboardView initial={board} entrance={newEntrance()} />
+          <ScoreboardView
+            initial={board}
+            entrance={newEntrance("next-command")}
+          />
         </div>,
         "view",
       );
