@@ -12,6 +12,7 @@
     "instances:pause-worker": "node --env-file=.env --import tsx scripts/instance-pause-worker.ts",
     "event:mode": "node --env-file=.env --import tsx scripts/event-mode.ts",
     "plazas:import": "node --env-file=.env --import tsx scripts/plazas-import.ts",
+    "plazas:assign": "node --env-file=.env --import tsx scripts/plazas-assign.ts",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
