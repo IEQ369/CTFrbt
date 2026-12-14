@@ -33,7 +33,7 @@ describe("profile logo", () => {
 
   it("lightens only the colors that would hide black text", () => {
     expect(visibleAccent("#ffb000")).toBe("#ffb000");
-    expect(visibleAccent("#000000")).toContain("white");
+    expect(visibleAccent("#000000")).toBe("#8c8c8c");
     expect(visibleAccent("red")).toBe("#ffffff");
   });
 });

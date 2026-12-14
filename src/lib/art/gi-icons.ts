@@ -48,5 +48,7 @@ export function visibleAccent(color: string): string {
   const hex = COLOR_REGEX.test(color) ? color : DEFAULT_COLOR;
   const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const light = rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
-  return light < 90 ? `color-mix(in srgb, ${hex} 45%, white)` : hex;
+  if (light >= 90) return hex;
+  const lighter = rgb.map((part) => Math.round(part * 0.45 + 255 * 0.55));
+  return `#${lighter.map((part) => part.toString(16)).join("")}`;
 }
