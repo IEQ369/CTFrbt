@@ -129,6 +129,7 @@ const MESSAGES: Record<string, string> = {
     "El nombre debe tener hasta 32 caracteres.",
   "code must be a string of 1-12 characters":
     "El código debe tener entre 1 y 12 caracteres.",
+  "icon must be an icon name like GiRaven": "Elige un logo de la lista.",
   "color must be a hex color like #ff00aa":
     "El color debe ser un código como #ff00aa.",
   // Users and passwords
