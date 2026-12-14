@@ -1,16 +1,18 @@
 /* Over everything and for a moment: it never takes a click. */
 .message {
   position: fixed;
-  inset: 50% 0 auto;
+  top: 50%;
+  left: 50%;
   z-index: 9000;
   display: grid;
   justify-items: center;
-  padding: 26px 0 22px;
-  translate: 0 -50%;
+  width: min(400px, 100vw);
+  padding: 14px 0 12px;
+  translate: -50% -50%;
   background: linear-gradient(
     90deg,
     transparent,
-    rgb(0 0 0 / 88%) 28% 72%,
+    rgb(0 0 0 / 88%) 22% 78%,
     transparent
   );
   font-family: var(--font-mono);
@@ -23,19 +25,19 @@
 .message::after {
   content: "";
   position: absolute;
-  inset: 0 12% auto;
-  height: 2px;
+  inset: 0 8% auto;
+  height: 1px;
   background: #fff;
   animation: open 2s cubic-bezier(0.25, 0.75, 0.4, 1) 0.3s both;
 }
 .message::after {
-  inset: auto 12% 0;
+  inset: auto 8% 0;
 }
 
 .message b {
   position: relative;
   color: #fff;
-  font-size: clamp(40px, 8.5vw, 84px);
+  font-size: 34px;
   line-height: 1.08;
   letter-spacing: 0.06em;
   margin-right: -0.06em;
@@ -44,13 +46,13 @@
   content: attr(data-echo);
   position: absolute;
   inset: 0;
-  left: 2px;
+  left: 1px;
   opacity: 0.28;
 }
 .message i {
-  margin-top: 10px;
+  margin-top: 6px;
   color: var(--neon-green);
-  font-size: 20px;
+  font-size: 15px;
   font-style: normal;
   font-weight: 700;
 }
