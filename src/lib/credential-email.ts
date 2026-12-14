@@ -48,7 +48,7 @@ export function renderCredentialEmail(options: {
     `Usuario: ${alias}`,
     `Contraseña temporal: ${tempPassword}`,
     "",
-    `Inicia sesión en ${siteUrl} y cambia tu contraseña en ${siteUrl}/profile.`,
+    `Inicia sesión en ${siteUrl} y cambia tu contraseña: escribe passwd en la consola.`,
     "El evento es el 19/12/2026. Esta contraseña es temporal: cámbiala al entrar.",
   ].join("\n");
 
@@ -65,7 +65,7 @@ export function renderCredentialEmail(options: {
     `      <div style="font-size:18px;font-family:'Courier New',monospace;color:#4ade80;letter-spacing:1px;">${escapeHtml(tempPassword)}</div>`,
     `    </div>`,
     `    <a href="${safeUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;">Entrar al CTF</a>`,
-    `    <p style="margin:16px 0 0;font-size:13px;color:#aab4c8;">Al entrar, cambia tu contraseña en <a href="${safeUrl}/profile" style="color:#60a5fa;">/profile</a>: esta contraseña es temporal.</p>`,
+    `    <p style="margin:16px 0 0;font-size:13px;color:#aab4c8;">Al entrar, cambia tu contraseña: escribe <code style="color:#ffffff;">passwd</code> en la consola. Esta es temporal.</p>`,
     `    <div style="margin-top:20px;padding-top:16px;border-top:1px solid #232a3a;font-size:11px;color:#5c677d;">CTF SCESI-UMSS · UMSS</div>`,
     `  </div>`,
     `</div>`,

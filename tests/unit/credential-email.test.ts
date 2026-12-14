@@ -38,6 +38,13 @@ describe("renderCredentialEmail", () => {
     expect(email.html).toContain("Abcdef234567");
   });
 
+  it("says how to change the password, where it can be changed", () => {
+    for (const body of [email.text, email.html]) {
+      expect(body).toContain("passwd");
+      expect(body).not.toContain("/profile");
+    }
+  });
+
   it("escapes html-sensitive characters", () => {
     const risky = renderCredentialEmail({
       alias: 'a<b>"&',
