@@ -12,6 +12,8 @@ import AdmZip from "adm-zip";
 export const PACKAGE_FORMAT = "scesinoel-generador/1";
 const MANIFEST = "manifiesto.json";
 const PREFIX_RE = /^[A-Za-z0-9_]{1,32}$/;
+/** Names the generator uses for a category the platform calls otherwise. */
+const CATEGORY_NAMES = new Map([["cryptography", "crypto"]]);
 const SYMLINK = 0o120000;
 const FILE_TYPE_MASK = 0o170000;
 
@@ -24,6 +26,11 @@ export class PlazaPackageError extends Error {
 
 export type ChallengeKind = "artifact" | "service";
 
+export interface PackageHint {
+  content: string;
+  cost: number;
+}
+
 export interface PackageChallenge {
   id: string;
   kind: ChallengeKind;
@@ -32,6 +39,7 @@ export interface PackageChallenge {
   category: string;
   difficulty: string;
   points: number;
+  hints: PackageHint[];
 }
 
 export interface PackageFile {
@@ -75,6 +83,19 @@ function isText(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
 }
 
+/** Hints of a challenge, if it has any. */
+function readHints(id: string, raw: unknown = []): PackageHint[] {
+  if (!Array.isArray(raw)) fail(`las pistas del reto ${id} no son una lista`);
+  return raw.map((hint: unknown) => {
+    if (!isRecord(hint) || !isText(hint.text))
+      fail(`una pista del reto ${id} no tiene texto`);
+    const cost = hint.cost;
+    if (typeof cost !== "number" || !Number.isSafeInteger(cost) || cost < 0)
+      fail(`una pista del reto ${id} no tiene un costo válido`);
+    return { content: hint.text.trim(), cost };
+  });
+}
+
 function readChallenge(raw: unknown): PackageChallenge {
   if (!isRecord(raw) || !isText(raw.id)) fail("un reto no tiene identificador");
   const id = raw.id;
@@ -94,14 +115,16 @@ function readChallenge(raw: unknown): PackageChallenge {
   if (!Number.isInteger(points) || points < 0) {
     fail(`el reto ${id} no tiene puntos válidos`);
   }
+  const category = (raw.categoria as string).trim();
   return {
     id,
     kind: raw.tipo,
     title: (raw.titulo as string).trim(),
     description: raw.descripcion as string,
-    category: (raw.categoria as string).trim(),
+    category: CATEGORY_NAMES.get(category) ?? category,
     difficulty: (raw.dificultad as string).trim(),
     points,
+    hints: readHints(id, raw.pistas),
   };
 }
 
