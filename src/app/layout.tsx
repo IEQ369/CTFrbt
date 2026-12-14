@@ -47,6 +47,7 @@ export default async function RootLayout({
           {theme && <ThemeLayer theme={theme} />}
           <Intro firstVisit={firstVisit} theme={theme}>
             <TerminalWindow session={session}>{children}</TerminalWindow>
+            {theme && <ThemeLayer theme={theme} frame />}
           </Intro>
           <Toaster
             position="top-center"

@@ -26,8 +26,19 @@ class ThemeBoundary extends Component<
   }
 }
 
-export default function ThemeLayer({ theme }: { theme: ThemeName }) {
-  const Layer = LAYERS[theme];
+// What goes around the window, over it.
+const FRAMES: Record<ThemeName, ComponentType> = {
+  christmas: dynamic(() => import("./christmas/Garland"), { ssr: false }),
+};
+
+export default function ThemeLayer({
+  theme,
+  frame = false,
+}: {
+  theme: ThemeName;
+  frame?: boolean;
+}) {
+  const Layer = (frame ? FRAMES : LAYERS)[theme];
   return (
     <ThemeBoundary>
       <Layer />

@@ -1,0 +1,52 @@
+.garland {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  animation: none;
+}
+.garland canvas {
+  position: absolute;
+  animation: light-up 0.8s both;
+}
+@keyframes light-up {
+  from {
+    opacity: 0;
+  }
+}
+/* Room for the lights, outside the window. */
+:global([data-theme="christmas"] .app-shell) {
+  padding: 34px;
+}
+@media (max-width: 768px) {
+  :global([data-theme="christmas"] .app-shell) {
+    padding: 20px;
+  }
+}
+
+.prueba {
+  position: fixed;
+  bottom: 34px;
+  left: 50%;
+  translate: -50%;
+  z-index: 10000;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid #555;
+  background: #000;
+  font: 12px var(--font-mono);
+}
+.prueba button {
+  padding: 2px 9px;
+  border: 1px solid #777;
+  background: none;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.prueba button[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}

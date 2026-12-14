@@ -1201,6 +1201,8 @@ a:hover {
   }
 
   .status-bar {
+    gap: 12px;
+    font-size: 10px;
     white-space: nowrap;
   }
 
