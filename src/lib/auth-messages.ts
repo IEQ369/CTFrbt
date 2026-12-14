@@ -23,6 +23,9 @@ const MESSAGES: Record<string, string> = {
     "La contraseña debe tener entre 6 y 128 caracteres.",
   "Password must not contain spaces":
     "La contraseña no puede contener espacios.",
+  "Participation mode is required": "Elige una modalidad de participación.",
+  "Participation mode must be IN_PERSON or VIRTUAL":
+    "La modalidad de participación debe ser presencial o virtual.",
   "Alias is already taken": "Ese alias ya está en uso.",
   "Internal server error": "Ocurrió un error en el servidor.",
 };

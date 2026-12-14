@@ -10,6 +10,8 @@ import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
 } from "@/lib/credentials-validation";
+import type { ParticipationMode } from "@/lib/participation-mode";
+import { parseParticipationMode } from "@/lib/participation-mode";
 
 export async function PATCH(
   request: Request,
@@ -23,7 +25,8 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, isAdmin, isTeamLeader, teamId, password } = body;
+    const { name, isAdmin, isTeamLeader, teamId, password, participationMode } =
+      body;
 
     const user = await prisma.user.findUnique({
       where: { id },
@@ -78,6 +81,18 @@ export async function PATCH(
           { status: 400 },
         );
       }
+    }
+
+    let mode: ParticipationMode | undefined;
+    if (participationMode !== undefined) {
+      const parsed = parseParticipationMode(participationMode);
+      if (!parsed) {
+        return NextResponse.json(
+          { error: "participationMode must be IN_PERSON or VIRTUAL" },
+          { status: 400 },
+        );
+      }
+      mode = parsed;
     }
 
     let teamIdValue: string | null | undefined = undefined;
@@ -164,6 +179,7 @@ export async function PATCH(
         data: {
           ...(name !== undefined && { name }),
           ...(typeof isAdmin === "boolean" && { isAdmin }),
+          ...(mode !== undefined && { participationMode: mode }),
           ...(!individual &&
             typeof isTeamLeader === "boolean" && {
               isTeamLeader: isTeamLeader,
@@ -182,6 +198,7 @@ export async function PATCH(
           name: true,
           isAdmin: true,
           isTeamLeader: true,
+          participationMode: true,
           teamId: true,
           team: {
             select: {

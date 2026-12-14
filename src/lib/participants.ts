@@ -1,6 +1,7 @@
 // Relative imports: scripts/event-mode.ts runs this file outside Next.
 import crypto from "crypto";
 import { Prisma, prisma } from "./prisma";
+import type { ParticipationMode } from "../../prisma/generated/client";
 import { IndividualModeError, lockEventMode } from "./event-mode";
 
 // In an individual event every participant owns a "unit": a Team with a single
@@ -45,6 +46,7 @@ interface NewAccount {
   isAdmin?: boolean;
   isTeamLeader?: boolean;
   teamId?: string | null;
+  participationMode?: ParticipationMode;
 }
 
 /** Every account is created here: in an individual event, with its unit or not at all. */
