@@ -7,6 +7,7 @@ import { isChallengeUnlockedForTeam } from "@/lib/unlock";
 import { getGameWindowStatus } from "@/lib/game-window";
 import { readFile } from "fs/promises";
 import path from "path";
+import { plazaFileOnDisk } from "@/lib/plazas";
 
 // Keep only characters that are safe inside a quoted Content-Disposition
 // filename — strips quotes, CR/LF, and other header-breaking bytes.
@@ -34,7 +35,10 @@ export async function GET(
     include: { challenge: true },
   });
 
-  if (!file || !file.challenge.isActive) {
+  if (!file) {
+    return seatFile(fileId, session.user);
+  }
+  if (!file.challenge.isActive) {
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 
@@ -94,5 +98,59 @@ export async function GET(
     }
   } catch {
     return NextResponse.json({ error: "File not accessible" }, { status: 500 });
+  }
+}
+
+/**
+ * A file of one generator seat: only its participant (or an admin) can get
+ * it, under the same rules as any challenge file. Anyone else gets a 404, so
+ * other seats' files cannot even be detected.
+ */
+async function seatFile(
+  fileId: string,
+  user: { isAdmin?: boolean; teamId?: string | null },
+) {
+  const isAdmin = user.isAdmin === true;
+  const file = await prisma.plazaFile.findUnique({
+    where: { id: fileId },
+    include: { challenge: true, plaza: { select: { teamId: true } } },
+  });
+  const owner = file?.plaza.teamId != null && file.plaza.teamId === user.teamId;
+  if (!file || !(isAdmin || (owner && file.challenge.isActive))) {
+    return NextResponse.json({ error: "File not found" }, { status: 404 });
+  }
+
+  if (!isAdmin) {
+    if ((await getGameWindowStatus()).state === "not_started") {
+      return NextResponse.json(
+        { error: "The CTF hasn't started yet" },
+        { status: 403 },
+      );
+    }
+    const unlocked = await isChallengeUnlockedForTeam(
+      file.challenge.id,
+      file.challenge.isLocked,
+      user.teamId,
+    );
+    if (!unlocked) {
+      return NextResponse.json(
+        { error: "Challenge is locked" },
+        { status: 403 },
+      );
+    }
+  }
+
+  try {
+    const data = await readFile(plazaFileOnDisk(file.path));
+    return new NextResponse(data, {
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": `attachment; filename="${sanitizeFilename(file.name)}"`,
+        "Content-Length": String(data.length),
+      },
+    });
+  } catch {
+    return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 }

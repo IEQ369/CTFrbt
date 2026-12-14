@@ -15,7 +15,8 @@ const JOIN_LOCKOUT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_JOIN_FAILURES = 5;
 
 const COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
-const MAX_ICON_LENGTH = 64;
+// The name is looked up in the icon pack of everyone who sees the team.
+const ICON_REGEX = /^Gi[A-Z0-9][A-Za-z0-9]{0,61}$/;
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -88,13 +89,9 @@ export async function PATCH(request: Request) {
   const { icon, color } = body;
 
   if (icon !== undefined) {
-    if (
-      typeof icon !== "string" ||
-      icon.length === 0 ||
-      icon.length > MAX_ICON_LENGTH
-    ) {
+    if (typeof icon !== "string" || !ICON_REGEX.test(icon)) {
       return NextResponse.json(
-        { error: `icon must be a string of max ${MAX_ICON_LENGTH} characters` },
+        { error: "icon must be an icon name like GiRaven" },
         { status: 400 },
       );
     }

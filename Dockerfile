@@ -49,8 +49,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /tmp/adm-zip ./node_modules/adm-zip
 
-COPY --from=builder --chown=nextjs:nodejs /app/src/lib/prisma.ts /app/src/lib/orchestrator.ts /app/src/lib/instance-pause-controller.ts /app/src/lib/event-mode.ts /app/src/lib/event-mode-switch.ts /app/src/lib/participants.ts /app/src/lib/plaza-package.ts /app/src/lib/plazas.ts ./src/lib/
-COPY --from=builder --chown=nextjs:nodejs /app/scripts/instance-pause-worker.ts /app/scripts/event-mode.ts /app/scripts/plazas-import.ts ./scripts/
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/prisma.ts /app/src/lib/orchestrator.ts /app/src/lib/instance-pause-controller.ts /app/src/lib/event-mode.ts /app/src/lib/event-mode-switch.ts /app/src/lib/participants.ts /app/src/lib/plaza-package.ts /app/src/lib/plazas.ts /app/src/lib/plazas-assign.ts ./src/lib/
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/instance-pause-worker.ts /app/scripts/event-mode.ts /app/scripts/plazas-import.ts /app/scripts/plazas-assign.ts ./scripts/
 
 # The volumes' mount points are owned by root (rootless podman does
 # not copy ownership up), so start as root just long enough to fix it, then
