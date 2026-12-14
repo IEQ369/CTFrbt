@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { LETTERS, STRIDE, letterBox } from "@/lib/logo/points";
 import { BASE_MATERIALS } from "@/lib/logo/scene";
 import { activeTheme } from "@/themes";
+import { BURST_S, createBurst, pieceAt } from "@/themes/christmas/burst";
 import {
   advance,
   createFlakes,
@@ -124,5 +125,23 @@ describe("hat on the logo", () => {
       highest = Math.max(highest, data[i + 1]);
     }
     expect(highest).toBeGreaterThan(s.top);
+  });
+});
+
+describe("burst", () => {
+  it("goes out in every direction and is gone at the end", () => {
+    const pieces = createBurst(1, seeded());
+    const soon = pieces.map((piece) => pieceAt(piece, 0.3));
+    for (const side of [1, -1]) {
+      expect(soon.filter(({ x }) => x * side > 60).length).toBeGreaterThan(30);
+      expect(soon.filter(({ y }) => y * side > 60).length).toBeGreaterThan(20);
+    }
+    for (const piece of pieces) {
+      const first = pieceAt(piece, 0);
+      expect(Math.hypot(first.x, first.y)).toBe(0);
+      expect(first.alpha).toBe(1);
+      expect(pieceAt(piece, BURST_S).alpha).toBe(0);
+    }
+    expect(new Set(pieces.map((p) => p.drawing)).size).toBe(8);
   });
 });
