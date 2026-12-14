@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { EVENT_ABOUT, EVENT_ART, EVENT_NAME } from "@/lib/brand";
 import EventClock from "@/components/event/EventClock";
 import effects from "@/components/ui/effects.module.css";
+import { activeTheme } from "@/themes";
+import ThemeLayer from "@/themes/ThemeLayer";
 import styles from "./page.module.css";
 
 export default async function Home() {
@@ -16,6 +18,7 @@ export default async function Home() {
     orderBy: { createdAt: "desc" },
     select: { registrationEnabled: true },
   });
+  const theme = activeTheme();
   const registrationOpen = config?.registrationEnabled !== false;
 
   return (
@@ -44,6 +47,11 @@ export default async function Home() {
           </Link>
         </div>
       </div>
+      {theme && (
+        <div className={styles.art}>
+          <ThemeLayer theme={theme} place="scene" />
+        </div>
+      )}
     </div>
   );
 }

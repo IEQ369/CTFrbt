@@ -32,6 +32,12 @@ const YEAR = 60 * 60 * 24 * 365;
 const TOO_LATE_MS = 10_000;
 
 /** The entry of the platform, once per browser. A click or a key skips it. */
+/** The entry is over, or there was none: the window can be seen. */
+export function useWindowOpen(): boolean {
+  const phase = useIntroPhase();
+  return phase === "opening" || phase === "done";
+}
+
 export default function Intro({
   firstVisit,
   theme,

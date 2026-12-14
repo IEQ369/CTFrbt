@@ -83,7 +83,7 @@ export default function EventPauseScreen({
     <div className={`${effects.still} ${styles.screen}`} data-ready={ready}>
       {theme && (
         <div className={styles.art}>
-          <ThemeLayer theme={theme} place="pause" />
+          <ThemeLayer theme={theme} place="scene" />
         </div>
       )}
       <section className={styles.panel}>

@@ -11,6 +11,19 @@
   background: rgba(0, 0, 0, 0.72);
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.72);
 }
+/* Its place is kept until the drawing arrives. */
+.art {
+  display: grid;
+  place-items: center;
+  min-width: 322px;
+  min-height: 406px;
+}
+@media (max-width: 768px) {
+  .art {
+    min-width: 0;
+    min-height: 290px;
+  }
+}
 .text {
   min-width: 0;
 }

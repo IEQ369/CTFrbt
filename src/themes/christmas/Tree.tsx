@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useWindowOpen } from "@/components/Intro";
 import {
   BASE_MATERIALS,
   clearGrid,
@@ -78,8 +79,11 @@ function start(canvas: HTMLCanvasElement): () => void {
 /** A tree that turns, made of the same symbols as the logo. */
 export default function Tree() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const shown = useWindowOpen(); // it grows once someone can see it
+
   useEffect(() => {
-    if (ref.current) return start(ref.current);
-  }, []);
+    if (shown && ref.current) return start(ref.current);
+  }, [shown]);
+
   return <canvas ref={ref} aria-hidden="true" style={{ animation: "none" }} />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useIntroPhase } from "@/components/Intro";
+import { useWindowOpen } from "@/components/Intro";
 import { isAway, watchPresence } from "@/lib/presence";
 import { buildGarland } from "./garland-shape";
 import { drawSymbols, symbolFont } from "@/lib/logo/symbols";
@@ -136,9 +136,7 @@ function start(strips: HTMLCanvasElement[]): () => void {
 /** A string of lights around the window, made of the symbols of the logo. */
 export default function Garland() {
   const ref = useRef<HTMLDivElement>(null);
-  const phase = useIntroPhase();
-  // After the entry the phase stays in "opening".
-  const shown = phase === "opening" || phase === "done";
+  const shown = useWindowOpen();
 
   useEffect(() => {
     if (!shown || !ref.current) return;
