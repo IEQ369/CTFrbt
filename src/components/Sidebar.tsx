@@ -15,6 +15,7 @@ import { useRunCommand } from "@/lib/terminal/useRunCommand";
 import { fetchCached } from "@/lib/terminal/cache";
 import { quotePath } from "@/lib/terminal/paths";
 import { useEventState } from "./event/EventState";
+import PlayerCard from "./PlayerCard";
 
 interface TreeNode {
   label: string;
@@ -29,12 +30,12 @@ function TreeItem({
   node,
   depth = 0,
   pathname,
-  isAdmin,
+  onChoose,
 }: {
   node: TreeNode;
   depth?: number;
   pathname: string;
-  isAdmin: boolean;
+  onChoose: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(depth === 0);
   const hasChildren = node.children && node.children.length > 0;
@@ -64,19 +65,20 @@ function TreeItem({
     if (node.href) {
       e.preventDefault();
       router.push(node.href);
+      onChoose();
       return;
     }
 
     if (node.command) {
       e.preventDefault();
       run(node.command, e.currentTarget);
+      onChoose();
     }
   };
 
   const content = (
     <div
       className={`tree-item ${isActive ? "active" : ""} ${node.solved ? "solved" : ""} ${node.icon === "locked" ? "locked" : ""}`}
-      style={{ paddingLeft: `${14 + depth * 16}px` }}
       onClick={activate}
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
@@ -87,10 +89,8 @@ function TreeItem({
       tabIndex={0}
       aria-expanded={hasChildren ? isOpen : undefined}
     >
-      <span className="tree-icon" style={{ fontSize: "15px" }}>
-        {icon}
-      </span>
-      <span style={{ fontSize: "15px" }}>{node.label}</span>
+      <span className="tree-icon">{icon}</span>
+      <span>{node.label}</span>
     </div>
   );
 
@@ -105,7 +105,7 @@ function TreeItem({
               node={child}
               depth={depth + 1}
               pathname={pathname}
-              isAdmin={isAdmin}
+              onChoose={onChoose}
             />
           ))}
         </ul>
@@ -114,9 +114,19 @@ function TreeItem({
   );
 }
 
-export default function Sidebar({ session }: { session: Session | null }) {
+export default function Sidebar({
+  session,
+  open,
+  onChoose,
+}: {
+  session: Session | null;
+  /** Null until the person opens or closes it: the screen size decides. */
+  open: boolean | null;
+  /** Something was opened: on a phone the list gets out of the way. */
+  onChoose: () => void;
+}) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const run = useRunCommand();
   const isAdmin = !!session?.user?.isAdmin;
 
   const { status } = useSession();
@@ -165,7 +175,6 @@ export default function Sidebar({ session }: { session: Session | null }) {
       },
       { label: "scoreboard", icon: "file", command: "scoreboard" },
       { label: "rules", icon: "file", command: "rules" },
-      { label: "perfil", icon: "file", command: "perfil" },
       ...(isAdmin
         ? [{ label: "admin", icon: "file" as const, href: "/admin" }]
         : []),
@@ -174,48 +183,33 @@ export default function Sidebar({ session }: { session: Session | null }) {
   );
 
   return (
-    <>
-      <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-        <div className="sidebar-header">
-          <span>Explorer</span>
-          <button
-            className="sidebar-toggle"
-            onClick={() => setCollapsed(!collapsed)}
-            title={collapsed ? "Expand" : "Collapse"}
-          >
-            {collapsed ? "›" : "‹"}
-          </button>
-        </div>
-        <nav className="sidebar-content">
-          <ul className="file-tree">
-            {fileTree.map((node) => (
-              <TreeItem
-                key={node.label}
-                node={node}
-                pathname={pathname}
-                isAdmin={isAdmin}
-              />
-            ))}
-          </ul>
-        </nav>
-        <button
-          type="button"
-          className="sidebar-logout"
-          onClick={() => void signOut({ callbackUrl: "/" })}
-        >
-          <FiLogOut size={14} />
-          Cerrar sesión
-        </button>
-      </aside>
-      {collapsed && (
-        <button
-          className="sidebar-toggle floating-toggle"
-          onClick={() => setCollapsed(false)}
-          title="Expand sidebar"
-        >
-          ›
-        </button>
-      )}
-    </>
+    <aside id="sidebar" className="sidebar" data-open={open ?? undefined}>
+      <PlayerCard
+        onOpen={(from) => {
+          run("perfil", from);
+          onChoose();
+        }}
+      />
+      <nav className="sidebar-content" aria-label="Archivos">
+        <ul className="file-tree">
+          {fileTree.map((node) => (
+            <TreeItem
+              key={node.label}
+              node={node}
+              pathname={pathname}
+              onChoose={onChoose}
+            />
+          ))}
+        </ul>
+      </nav>
+      <button
+        type="button"
+        className="sidebar-logout"
+        onClick={() => void signOut({ callbackUrl: "/" })}
+      >
+        <FiLogOut size={14} />
+        Cerrar sesión
+      </button>
+    </aside>
   );
 }

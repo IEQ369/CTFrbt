@@ -24,7 +24,12 @@ import {
   prefersStill,
   type Entrance,
 } from "@/lib/terminal/entrance";
-import { cleanLogo, saveAdminLogo, type Logo } from "@/lib/terminal/admin-logo";
+import {
+  announceLogo,
+  cleanLogo,
+  saveAdminLogo,
+  type Logo,
+} from "@/lib/terminal/admin-logo";
 import { useFolded } from "@/lib/terminal/useFolded";
 import { loadProfile, type Profile } from "@/lib/terminal/profile";
 import TeamForms from "./TeamForms";
@@ -123,6 +128,7 @@ export function ProfileView({
       }
       setProfile((now) => ({ ...now, logo: draft }));
       setDraft(null);
+      announceLogo();
       toast.success("Logo guardado en este navegador");
       return;
     }
@@ -146,6 +152,7 @@ export function ProfileView({
       invalidateCache("/api/teams");
       invalidateCache("/api/leaderboard");
       setDraft(null);
+      announceLogo();
       toast.success("Logo guardado");
     } catch {
       toast.error("Error de conexión");

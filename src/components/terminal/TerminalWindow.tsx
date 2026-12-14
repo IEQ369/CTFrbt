@@ -5,6 +5,7 @@ import EventPauseScreen from "../event/EventPauseScreen";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { FiMaximize2, FiMinus, FiSidebar } from "react-icons/fi";
 import type { Session } from "next-auth";
 import Sidebar from "../Sidebar";
 import StatusBar from "../StatusBar";
@@ -22,6 +23,9 @@ const INTRO_CLASS: Record<IntroPhase, string> = {
   done: "",
 };
 
+/** Where the list goes over the content; the same width as in globals.css. */
+const isNarrow = () => window.matchMedia("(max-width: 768px)").matches;
+
 export default function TerminalWindow({
   children,
   session,
@@ -30,6 +34,7 @@ export default function TerminalWindow({
   session: Session | null;
 }) {
   const [isMinimized, setIsMinimized] = useState(false);
+  const [listOpen, setListOpen] = useState<boolean | null>(null);
   const phase = useIntroPhase();
   useEffect(() => setBackdropCovered(!isMinimized), [isMinimized, phase]);
   const pathname = usePathname();
@@ -44,7 +49,10 @@ export default function TerminalWindow({
   const open = !blocked && Boolean(liveSession?.user);
   const run = useRunCommand();
 
+  const toggleList = () => setListOpen(!(listOpen ?? !isNarrow()));
+
   const goToTerminal = () => {
+    setIsMinimized(false);
     if (pathname !== "/dashboard") router.push("/dashboard");
   };
 
@@ -52,51 +60,27 @@ export default function TerminalWindow({
     <div className="app-shell">
       <div
         className={`terminal-window ${INTRO_CLASS[phase]}`}
-        style={
-          isMinimized
-            ? {
-                background: "transparent",
-                backdropFilter: "none",
-                border: "none",
-                boxShadow: "none",
-                pointerEvents: "none",
-              }
-            : {}
-        }
+        data-minimized={isMinimized || undefined}
       >
-        <div
-          className="title-bar"
-          style={
-            isMinimized
-              ? {
-                  borderRadius: "10px",
-                  border: "1px solid var(--border)",
-                  pointerEvents: "auto",
-                }
-              : { pointerEvents: "auto" }
-          }
-        >
-          <div className="window-controls">
+        <div className="title-bar">
+          {open && !isMinimized && (
             <button
-              className="window-btn close"
-              title="Close"
-              onClick={goToTerminal}
-            />
-            <button
-              className="window-btn minimize"
-              title="Minimize"
-              onClick={() => setIsMinimized(true)}
-            />
-            <button
-              className="window-btn maximize"
-              title="Restore"
-              onClick={() => setIsMinimized(false)}
-            />
-          </div>
-
-          <span className="title-text">
+              className="title-icon"
+              onClick={toggleList}
+              aria-controls="sidebar"
+              aria-label="Mostrar u ocultar la lista"
+              title="Mostrar u ocultar la lista"
+            >
+              <FiSidebar size={14} />
+            </button>
+          )}
+          <button
+            className="title-text"
+            onClick={goToTerminal}
+            title="Ir a la consola"
+          >
             {`${session?.user?.alias || "guest"}@${HOST_NAME}: ~`}
-          </span>
+          </button>
 
           <div className="title-actions">
             <GameTimer variant="titlebar" session={session} />
@@ -112,13 +96,27 @@ export default function TerminalWindow({
               </button>
             )}
             <CRTSettings />
+            <button
+              className="title-icon"
+              onClick={() => setIsMinimized(!isMinimized)}
+              aria-label={isMinimized ? "Abrir la ventana" : "Ver el fondo"}
+              title={isMinimized ? "Abrir la ventana" : "Ver el fondo"}
+            >
+              {isMinimized ? <FiMaximize2 size={13} /> : <FiMinus size={15} />}
+            </button>
           </div>
         </div>
 
         {!isMinimized && (
           <>
             <div className="window-body">
-              {open && <Sidebar session={session} />}
+              {open && (
+                <Sidebar
+                  session={session}
+                  open={listOpen}
+                  onChoose={() => isNarrow() && setListOpen(false)}
+                />
+              )}
               <div className="main-panel">
                 <div className="main-content">
                   {blocked ? <EventPauseScreen /> : children}
