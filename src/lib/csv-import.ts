@@ -166,3 +166,12 @@ export function guessUserColumns(headers: string[]): {
     mode: first(MODE_PATTERN),
   };
 }
+
+/**
+ * A cell of a CSV to open in a spreadsheet. Emails come from a public form:
+ * one that starts like a formula would run next to the passwords.
+ */
+export function quoteCsv(value: string): string {
+  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${text.replace(/"/g, '""')}"`;
+}

@@ -8,6 +8,7 @@ import {
   CsvParseError,
   guessUserColumns,
   parseCsvTable,
+  quoteCsv,
   type CsvTable,
   type UserImportMapping,
 } from "@/lib/csv-import";
@@ -22,8 +23,6 @@ interface CredentialRow {
   emailStatus: "sent" | "pending";
   emailError?: string;
 }
-
-const quoteCsv = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
 /**
  * Imports participants from a Google-Forms CSV: pick the file, choose which
