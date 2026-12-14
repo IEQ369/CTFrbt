@@ -10,6 +10,7 @@ import Providers from "@/components/Providers";
 import TerminalWindow from "@/components/terminal/TerminalWindow";
 import Intro from "@/components/Intro";
 import ScesiLogo from "@/components/ScesiLogo";
+import SolvedMessage from "@/components/ui/SolvedMessage";
 import { activeTheme } from "@/themes";
 import ThemeLayer from "@/themes/ThemeLayer";
 import { Toaster } from "react-hot-toast";
@@ -48,6 +49,7 @@ export default async function RootLayout({
           <Intro firstVisit={firstVisit} theme={theme}>
             <TerminalWindow session={session}>{children}</TerminalWindow>
           </Intro>
+          <SolvedMessage />
           <Toaster
             position="top-center"
             toastOptions={{

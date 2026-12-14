@@ -16,6 +16,7 @@ import { loadIconPath, loadIcons } from "@/lib/art/gi-icons";
 import { ProfileView } from "@/components/views/ProfileView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
+import { celebrate } from "@/lib/celebration";
 import { NO_MOTION, replayIntro } from "@/lib/intro/replay";
 import { fetchCached, invalidateCache } from "./cache";
 import {
@@ -731,6 +732,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         invalidateCache("/api/leaderboard");
         invalidateCache("/api/teams");
         markSolved(challengeId);
+        if (!data.alreadySubmitted) celebrate(data.points);
       } else {
         ctx.appendOutput(
           <div style={{ color: "var(--neon-amber)" }}>
