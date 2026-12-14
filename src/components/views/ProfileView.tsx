@@ -20,11 +20,11 @@ import { invalidateCache } from "@/lib/terminal/cache";
 import {
   GROW_MS,
   createEntrance,
-  onFoldViews,
   prefersStill,
   type Entrance,
 } from "@/lib/terminal/entrance";
 import { cleanLogo, saveAdminLogo, type Logo } from "@/lib/terminal/admin-logo";
+import { useFolded } from "@/lib/terminal/useFolded";
 import { loadProfile, type Profile } from "@/lib/terminal/profile";
 import TeamForms from "./TeamForms";
 import styles from "./ProfileView.module.css";
@@ -42,7 +42,7 @@ export function ProfileView({
   const { data: session } = useSession();
   const [profile, setProfile] = useState(initial);
   const [path, setPath] = useState(initialPath);
-  const [folded, setFolded] = useState(entrance.folded);
+  const [folded, fold] = useFolded(entrance);
   const [animated] = useState(() => !entrance.played && !prefersStill());
   // When to draw the logo: with the entrance, again for a new logo, or at once.
   const [delay, setDelay] = useState(animated ? GROW_MS + 70 : null);
@@ -82,15 +82,6 @@ export function ProfileView({
       current = false;
     };
   }, [icon]);
-
-  const fold = useCallback(
-    (value: boolean) => {
-      entrance.folded = value;
-      setFolded(value);
-    },
-    [entrance],
-  );
-  useEffect(() => onFoldViews(() => fold(true), "next-command"), [fold]);
 
   useLayoutEffect(() => {
     entrance.played = true;

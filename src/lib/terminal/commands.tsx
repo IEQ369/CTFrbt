@@ -485,7 +485,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
           <ProfileView
             initial={profile}
             initialPath={path}
-            entrance={newEntrance()}
+            entrance={newEntrance("next-command")}
           />
         </div>,
         "view",

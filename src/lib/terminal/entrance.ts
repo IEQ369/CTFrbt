@@ -9,7 +9,14 @@ export type Entrance = {
   played: boolean;
   /** Reduced to one line; kept here to survive hiding the terminal. */
   folded: boolean;
+  /** When it folds on its own. */
+  folding: Folding;
+  /** Set by the view while it is on screen. */
+  onFold: ((folded: boolean) => void) | null;
 };
+
+/** With another view or, if it is not needed while typing, any command. */
+type Folding = "next-view" | "next-command";
 
 const CLICK_LASTS_MS = 5000;
 let clicked: { rect: DOMRect; at: number } | null = null;
@@ -24,26 +31,30 @@ export function forgetOrigin() {
   clicked = null;
 }
 
-export function newEntrance(): Entrance {
+// Views still open, even those not on screen: a command can also be run from
+// the admin panel, where the terminal and its history are not mounted.
+const openViews = new Set<Entrance>();
+
+export function newEntrance(folding: Folding = "next-view"): Entrance {
   const recent = clicked && Date.now() - clicked.at < CLICK_LASTS_MS;
   const origin = recent ? clicked!.rect : null;
   clicked = null;
-  return { origin, played: false, folded: false };
+  const entrance: Entrance = {
+    origin,
+    played: false,
+    folded: false,
+    folding,
+    onFold: null,
+  };
+  openViews.add(entrance);
+  return entrance;
 }
 
-type Folding = "next-view" | "next-command";
-const openViews = new Map<() => void, Folding>();
-
-/**
- * Registers how to fold an open view: when another view opens or, if it is not
- * needed while typing, with any command. Returns the way to unregister it.
- */
-export function onFoldViews(
-  fold: () => void,
-  when: Folding = "next-view",
-): () => void {
-  openViews.set(fold, when);
-  return () => openViews.delete(fold);
+export function setFolded(entrance: Entrance, folded: boolean) {
+  entrance.folded = folded;
+  if (folded) openViews.delete(entrance);
+  else openViews.add(entrance);
+  entrance.onFold?.(folded);
 }
 
 /**
@@ -51,12 +62,13 @@ export function onFoldViews(
  * the new view, so the terminal measures the final heights when it scrolls.
  */
 export function foldViews() {
-  for (const fold of openViews.keys()) fold();
+  for (const view of [...openViews]) setFolded(view, true);
 }
 
 /** A command is about to run. */
 export function foldOnCommand() {
-  for (const [fold, when] of openViews) if (when === "next-command") fold();
+  for (const view of [...openViews])
+    if (view.folding === "next-command") setFolded(view, true);
 }
 
 export function prefersStill(): boolean {

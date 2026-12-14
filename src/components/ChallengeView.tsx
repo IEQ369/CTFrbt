@@ -23,10 +23,10 @@ import { categoryColor } from "@/lib/art/challenge-look";
 import {
   GROW_MS,
   createEntrance,
-  onFoldViews,
   prefersStill,
   type Entrance,
 } from "@/lib/terminal/entrance";
+import { useFolded } from "@/lib/terminal/useFolded";
 import ArtFrame from "@/components/ui/ArtFrame";
 import effects from "@/components/ui/effects.module.css";
 import styles from "./ChallengeView.module.css";
@@ -389,7 +389,7 @@ export default function ChallengeView({
   // Paid hint waiting for a second click: buying it cannot be undone.
   const [confirmingHint, setConfirmingHint] = useState<string | null>(null);
   const [pane, setPane] = useState<Pane>("flag");
-  const [folded, setFolded] = useState(entrance.folded);
+  const [folded, fold] = useFolded(entrance);
   const [isLong, setIsLong] = useState(false);
   const [readAll, setReadAll] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
@@ -435,15 +435,6 @@ export default function ChallengeView({
       .then((data) => setFlagPrefix(data.gameConfig?.flagPrefix ?? "flag"))
       .catch(() => {});
   }, []);
-
-  const fold = useCallback(
-    (value: boolean) => {
-      entrance.folded = value;
-      setFolded(value);
-    },
-    [entrance],
-  );
-  useEffect(() => onFoldViews(() => fold(true)), [fold]);
 
   // A long description must not push the flag field out of the screen.
   useLayoutEffect(() => {
