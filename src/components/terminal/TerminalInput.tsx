@@ -136,6 +136,7 @@ export default function TerminalInput() {
         spellCheck="false"
         style={{
           flex: 1,
+          minWidth: 0, // or a phone gets a horizontal bar
           background: "transparent",
           border: "none",
           color: "var(--fg)",
