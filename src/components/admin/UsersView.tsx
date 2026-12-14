@@ -13,6 +13,7 @@ interface User {
   name: string;
   isAdmin: boolean;
   isTeamLeader: boolean;
+  participationMode: string;
   teamId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -57,6 +58,7 @@ export default function UsersView({
     () => ({
       alias: (u: User) => u.alias,
       name: (u: User) => u.name,
+      participationMode: (u: User) => u.participationMode,
       isAdmin: (u: User) => u.isAdmin,
       isTeamLeader: (u: User) => u.isTeamLeader,
       team: (u: User) => u.team?.name ?? null,
@@ -113,6 +115,7 @@ export default function UsersView({
               name: values.name,
               isAdmin: values.isAdmin,
               isTeamLeader: values.isTeamLeader,
+              participationMode: values.participationMode,
               teamId: values.teamId,
               ...(values.password ? { password: values.password } : {}),
             }),
@@ -233,6 +236,9 @@ export default function UsersView({
           <tr>
             <th {...getThProps("alias")}>Alias{getSortIndicator("alias")}</th>
             <th {...getThProps("name")}>Name{getSortIndicator("name")}</th>
+            <th {...getThProps("participationMode")}>
+              Modalidad{getSortIndicator("participationMode")}
+            </th>
             <th {...getThProps("isAdmin")}>
               Admin{getSortIndicator("isAdmin")}
             </th>
@@ -256,6 +262,20 @@ export default function UsersView({
               <tr key={user.id}>
                 <td style={{ fontWeight: 500 }}>{user.alias}</td>
                 <td>{user.name}</td>
+                <td>
+                  <span
+                    style={{
+                      color:
+                        user.participationMode === "IN_PERSON"
+                          ? "var(--accent)"
+                          : "var(--fg-muted)",
+                    }}
+                  >
+                    {user.participationMode === "IN_PERSON"
+                      ? "Presencial"
+                      : "Virtual"}
+                  </span>
+                </td>
                 <td>
                   <span
                     style={{
@@ -317,7 +337,7 @@ export default function UsersView({
           {sortedData.length === 0 && (
             <tr>
               <td
-                colSpan={8}
+                colSpan={9}
                 style={{ textAlign: "center", color: "var(--fg-dim)" }}
               >
                 Ningún usuario coincide con la búsqueda.
@@ -338,6 +358,7 @@ export default function UsersView({
                   password: "",
                   isAdmin: modal.isAdmin,
                   isTeamLeader: modal.isTeamLeader,
+                  participationMode: modal.participationMode,
                   teamId: modal.teamId ?? "",
                 }
           }

@@ -7,6 +7,8 @@ import { AliasTakenError, createAccount } from "@/lib/participants";
 import bcrypt from "bcryptjs";
 import { withBcryptSlot, BcryptBusyError } from "@/lib/bcrypt-limit";
 import { validateNewUserCredentials } from "@/lib/credentials-validation";
+import type { ParticipationMode } from "@/lib/participation-mode";
+import { parseParticipationMode } from "@/lib/participation-mode";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -22,6 +24,7 @@ export async function GET() {
         name: true,
         isAdmin: true,
         isTeamLeader: true,
+        participationMode: true,
         teamId: true,
         createdAt: true,
         updatedAt: true,
@@ -59,7 +62,15 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { alias, name, password, isAdmin, isTeamLeader, teamId } = body;
+    const {
+      alias,
+      name,
+      password,
+      isAdmin,
+      isTeamLeader,
+      teamId,
+      participationMode,
+    } = body;
 
     const validation = validateNewUserCredentials({ alias, name, password });
     if (!validation.ok) {
@@ -67,6 +78,18 @@ export async function POST(request: Request) {
         { error: validation.error },
         { status: validation.status },
       );
+    }
+
+    let mode: ParticipationMode | undefined;
+    if (participationMode !== undefined) {
+      const parsed = parseParticipationMode(participationMode);
+      if (!parsed) {
+        return NextResponse.json(
+          { error: "participationMode must be IN_PERSON or VIRTUAL" },
+          { status: 400 },
+        );
+      }
+      mode = parsed;
     }
 
     const trimmedAlias = (alias as string).trim();
@@ -138,6 +161,7 @@ export async function POST(request: Request) {
       isAdmin: isAdmin || false,
       isTeamLeader: isTeamLeader || false,
       ...(teamIdValue !== undefined && { teamId: teamIdValue }),
+      ...(mode !== undefined && { participationMode: mode }),
     });
     const user = {
       id: created.id,
@@ -145,6 +169,7 @@ export async function POST(request: Request) {
       name: created.name,
       isAdmin: created.isAdmin,
       isTeamLeader: created.isTeamLeader,
+      participationMode: created.participationMode,
       teamId: created.teamId,
       createdAt: created.createdAt,
     };

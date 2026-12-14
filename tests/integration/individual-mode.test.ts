@@ -44,6 +44,7 @@ const account = (alias: string) => ({
   alias,
   name: "Nombre Real",
   password: "secreto123",
+  participationMode: "VIRTUAL",
 });
 const signUp = (alias: string) => register(json(account(alias)));
 const find = (alias: string) =>

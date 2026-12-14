@@ -9,6 +9,7 @@ export interface UserFormValues {
   password: string;
   isAdmin: boolean;
   isTeamLeader: boolean;
+  participationMode: string;
   teamId: string;
 }
 
@@ -18,6 +19,7 @@ const EMPTY: UserFormValues = {
   password: "",
   isAdmin: false,
   isTeamLeader: false,
+  participationMode: "VIRTUAL",
   teamId: "",
 };
 
@@ -106,6 +108,21 @@ export default function UserModal({
               disabled={saving}
               autoComplete="off"
             />
+          </div>
+          <div className="modal-field">
+            <label className="form-label" htmlFor="user-mode">
+              Modalidad de participación
+            </label>
+            <select
+              id="user-mode"
+              className="form-input"
+              value={values.participationMode}
+              onChange={(e) => set({ participationMode: e.target.value })}
+              disabled={saving}
+            >
+              <option value="IN_PERSON">Presencial</option>
+              <option value="VIRTUAL">Virtual</option>
+            </select>
           </div>
           <div className="modal-field">
             <label className="form-label" htmlFor="user-password">
