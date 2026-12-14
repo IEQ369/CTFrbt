@@ -161,35 +161,42 @@ export async function GET() {
     string,
     { id: string; name: string; size: number }[]
   >();
+  const issuedIds = new Set<string>();
 
   if (session?.user?.teamId) {
-    const [solvedSubmissions, teamInstances, seatFiles] = await Promise.all([
-      prisma.submission.findMany({
-        where: {
-          teamId: session.user.teamId,
-          isCorrect: true,
-        },
-        select: { challengeId: true, flagId: true },
-      }),
-      prisma.challengeInstance.findMany({
-        where: { teamId: session.user.teamId },
-        select: {
-          challengeId: true,
-          state: true,
-          accessUrl: true,
-          expiresAt: true,
-          startCount: true,
-          sshUser: true,
-          sshPass: true,
-          portMap: true,
-        },
-      }),
-      prisma.plazaFile.findMany({
-        where: { plaza: { teamId: session.user.teamId } },
-        select: { id: true, name: true, size: true, challengeId: true },
-        orderBy: { name: "asc" },
-      }),
-    ]);
+    const [solvedSubmissions, teamInstances, seatFiles, issued] =
+      await Promise.all([
+        prisma.submission.findMany({
+          where: {
+            teamId: session.user.teamId,
+            isCorrect: true,
+          },
+          select: { challengeId: true, flagId: true },
+        }),
+        prisma.challengeInstance.findMany({
+          where: { teamId: session.user.teamId },
+          select: {
+            challengeId: true,
+            state: true,
+            accessUrl: true,
+            expiresAt: true,
+            startCount: true,
+            sshUser: true,
+            sshPass: true,
+            portMap: true,
+          },
+        }),
+        prisma.plazaFile.findMany({
+          where: { plaza: { teamId: session.user.teamId } },
+          select: { id: true, name: true, size: true, challengeId: true },
+          orderBy: { name: "asc" },
+        }),
+        prisma.teamFlag.findMany({
+          where: { teamId: session.user.teamId },
+          select: { challengeId: true },
+        }),
+      ]);
+    issued.forEach(({ challengeId }) => issuedIds.add(challengeId));
     for (const { challengeId, ...file } of seatFiles) {
       const list = seatFilesByChallenge.get(challengeId) ?? [];
       list.push(file);
@@ -260,6 +267,12 @@ export async function GET() {
             ...challenge.files,
             ...(seatFilesByChallenge.get(challenge.id) ?? []),
           ],
+      // From the generator, and this participant has no seat for it yet: there
+      // is no file to download and no flag that could be right.
+      isWaiting:
+        challenge.sourceId !== null &&
+        Boolean(session?.user?.teamId) &&
+        !issuedIds.has(challenge.id),
       // Dynamic-challenge data (#5): the instance panel only renders for
       // dynamic challenges of a team; static ones are untouched.
       isDynamic: challenge.containerConfig !== null,

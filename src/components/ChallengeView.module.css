@@ -100,6 +100,11 @@
   color: var(--c);
   font-weight: 600;
 }
+.waiting {
+  color: var(--warning);
+  font-size: 14px;
+  line-height: 1.6;
+}
 .solved {
   display: inline-flex;
   align-items: center;
