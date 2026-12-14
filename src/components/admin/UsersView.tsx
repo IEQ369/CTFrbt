@@ -7,6 +7,7 @@ import { useSortableTable } from "@/hooks/useSortableTable";
 import { filterUsers, type UserFilter } from "@/lib/admin-view";
 import UserModal, { type UserFormValues } from "./UserModal";
 import ImportUsersModal from "./ImportUsersModal";
+import ResendCredentialsModal from "./ResendCredentialsModal";
 
 interface User {
   id: string;
@@ -48,6 +49,7 @@ export default function UsersView({
   // null: closed, "new": creating, otherwise the user being edited.
   const [modal, setModal] = useState<User | "new" | null>(null);
   const [importing, setImporting] = useState(false);
+  const [credentialsFor, setCredentialsFor] = useState<User | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<UserFilter>("all");
 
@@ -259,7 +261,7 @@ export default function UsersView({
             <th {...getThProps("scores", { textAlign: "right" })}>
               Scores{getSortIndicator("scores")}
             </th>
-            <th style={{ textAlign: "right", width: "190px" }}>Actions</th>
+            <th style={{ textAlign: "right", width: "250px" }}>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -325,6 +327,13 @@ export default function UsersView({
                       editar
                     </button>
                     <button
+                      className="btn btn-sm"
+                      onClick={() => setCredentialsFor(user)}
+                      title="Regenerar la contraseña y enviar la credencial por email"
+                    >
+                      credenciales
+                    </button>
+                    <button
                       className="btn btn-sm btn-danger"
                       onClick={() => deleteUser(user.id, user.alias)}
                       disabled={isSelf}
@@ -379,6 +388,13 @@ export default function UsersView({
         <ImportUsersModal
           onClose={() => setImporting(false)}
           onImported={loadUsers}
+        />
+      )}
+
+      {credentialsFor && (
+        <ResendCredentialsModal
+          user={credentialsFor}
+          onClose={() => setCredentialsFor(null)}
         />
       )}
     </div>
