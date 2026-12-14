@@ -4,7 +4,9 @@ export const PLATFORM_NAME = "SCESI CTF";
 /** Name after the `@` in the prompt. */
 export const HOST_NAME = "scesi";
 
-/** The event, SCESINOEL, in block letters. Redraw it for another event. */
+export const EVENT_NAME = "SCESINOEL";
+
+/** `EVENT_NAME` in block letters. Redraw it for another event. */
 export const EVENT_ART = `███████╗ ██████╗███████╗███████╗██╗███╗   ██╗ ██████╗ ███████╗██╗
 ██╔════╝██╔════╝██╔════╝██╔════╝██║████╗  ██║██╔═══██╗██╔════╝██║
 ███████╗██║     █████╗  ███████╗██║██╔██╗ ██║██║   ██║█████╗  ██║

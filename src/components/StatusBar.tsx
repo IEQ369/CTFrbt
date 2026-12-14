@@ -1,7 +1,7 @@
 "use client";
 
 import GameTimer from "./admin/GameTimer";
-import { PLATFORM_NAME } from "@/lib/brand";
+import { EVENT_NAME, PLATFORM_NAME } from "@/lib/brand";
 
 export default function StatusBar() {
   return (
@@ -18,7 +18,9 @@ export default function StatusBar() {
       </div>
 
       <div className="status-item">
-        <span>{PLATFORM_NAME}</span>
+        <span>
+          {PLATFORM_NAME} · {EVENT_NAME}
+        </span>
       </div>
     </footer>
   );
