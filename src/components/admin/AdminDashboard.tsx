@@ -16,6 +16,7 @@ import AdminTabs from "./AdminTabs";
 import AdminHeader from "./AdminHeader";
 import AnnouncementsView, { type Announcement } from "./AnnouncementsView";
 import FleetView from "./FleetView";
+import PlazasView from "./PlazasView";
 import ChallengesManagement from "./ChallengesManagement";
 import type { Challenge } from "./ChallengePanels";
 import type { FileVisibility } from "@/lib/uploads";
@@ -669,6 +670,9 @@ export default function AdminDashboard() {
 
       {/* Fleet Tab */}
       {activeTab === "fleet" && <FleetView />}
+
+      {/* Plazas Tab */}
+      {activeTab === "plazas" && <PlazasView />}
 
       {/* Users Tab */}
       {activeTab === "users" && <UsersView currentUserId={session?.user?.id} />}
