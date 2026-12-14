@@ -29,6 +29,10 @@ function makePackage(plazas = [1, 2]): PlazaPackage {
         category: "forensics",
         difficulty: "easy",
         points: 100,
+        hints: [
+          { content: "Mira los metadatos.", cost: 0 },
+          { content: "Fíjate en el autor.", cost: 20 },
+        ],
       },
       {
         id: "web-01",
@@ -38,6 +42,7 @@ function makePackage(plazas = [1, 2]): PlazaPackage {
         category: "web",
         difficulty: "medium",
         points: 200,
+        hints: [],
       },
     ],
     assignments: plazas.flatMap((plaza) => {
@@ -113,6 +118,16 @@ describe("plazas import", () => {
       dynamicFlags: true,
       flag: null,
     });
+    expect(plan.newHints).toBe(2);
+    expect(
+      await prisma.hint.findMany({
+        select: { challengeId: true, content: true, cost: true },
+        orderBy: { cost: "asc" },
+      }),
+    ).toEqual([
+      { challengeId: challenge.id, content: "Mira los metadatos.", cost: 0 },
+      { challengeId: challenge.id, content: "Fíjate en el autor.", cost: 20 },
+    ]);
     const flag = await prisma.plazaFlag.findUniqueOrThrow({
       where: {
         plazaNumber_challengeId: { plazaNumber: 2, challengeId: challenge.id },
@@ -148,6 +163,7 @@ describe("plazas import", () => {
       blockers: [],
       newChallenges: [],
       keptChallenges: ["forense-01", "web-01"],
+      newHints: 0,
       newPlazas: 0,
       keptPlazas: 2,
       newFlags: 0,
@@ -156,6 +172,7 @@ describe("plazas import", () => {
       keptFiles: 2,
       repairedFiles: 0,
     });
+    expect(await prisma.hint.count()).toBe(2);
     expect(await counts()).toEqual({
       challenges: 2,
       plazas: 2,
