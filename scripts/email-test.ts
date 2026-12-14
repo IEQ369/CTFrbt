@@ -16,18 +16,20 @@ async function main(): Promise<number> {
   const pass = process.env.MAIL_PASS;
   const from = process.env.MAIL_FROM;
 
-  if (!host || !port || !user || !pass || !from) {
-    console.error(
-      "Faltan MAIL_HOST/MAIL_PORT/MAIL_USER/MAIL_PASS/MAIL_FROM en el entorno.",
-    );
+  if (!host || !port || !from) {
+    console.error("Faltan MAIL_HOST/MAIL_PORT/MAIL_FROM en el entorno.");
     return 1;
   }
+
+  // MAIL_USER/MAIL_PASS solo con SMTP real (Gmail); mailpit local no
+  // requiere autenticación.
+  const auth = user && pass ? { user, pass } : undefined;
 
   const transport = nodemailer.createTransport({
     host,
     port: Number(port),
     secure: Number(port) === 465,
-    auth: { user, pass },
+    auth,
   });
 
   await transport.verify();

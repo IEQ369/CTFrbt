@@ -122,6 +122,19 @@ services:
       timeout: 5s
       retries: 5
 
+  # Catcher SMTP solo para desarrollo: captura todo email enviado localmente
+  # (nada llega a usuarios reales). UI web: http://localhost:8025, SMTP:
+  # localhost:1025 — el .env apunta MAIL_HOST/MAIL_PORT aquí. Levantarlo suelto:
+  #   docker compose up -d mailpit
+  # En prod NO se usa (SMTP real; credenciales en .env.prod).
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: ctfrbt-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   pgdata:
   uploads_data:
