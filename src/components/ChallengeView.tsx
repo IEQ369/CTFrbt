@@ -27,7 +27,8 @@ import {
   prefersStill,
   type Entrance,
 } from "@/lib/terminal/entrance";
-import PixelArt from "@/components/ui/PixelArt";
+import ArtFrame from "@/components/ui/ArtFrame";
+import effects from "@/components/ui/effects.module.css";
 import styles from "./ChallengeView.module.css";
 import { FiDownload, FiLock, FiCheck, FiPlay, FiSquare } from "react-icons/fi";
 
@@ -460,18 +461,7 @@ export default function ChallengeView({
       root.querySelectorAll<HTMLElement>(`[data-part="${name}"]`);
     const show = createEntrance(color);
 
-    const frame = part("frame");
-    if (frame) show.grow(frame, entrance);
-    parts("corner").forEach((corner, i) => {
-      const x = i % 2 ? -90 : 90;
-      const y = i < 2 ? 90 : -90;
-      show.enter(
-        corner,
-        GROW_MS,
-        { transform: `translate(${x}px, ${y}px)` },
-        200,
-      );
-    });
+    show.framed(root, entrance);
     const badge = part("badge");
     if (badge) show.reveal(badge, GROW_MS + 80);
     parts("step").forEach((step, i) =>
@@ -661,7 +651,7 @@ export default function ChallengeView({
       )}
       <section
         ref={rootRef}
-        className={styles.challenge}
+        className={`${effects.still} ${styles.challenge}`}
         hidden={folded}
         aria-label={challenge.title}
       >
@@ -669,22 +659,12 @@ export default function ChallengeView({
           {challenge.points}
         </div>
 
-        <div className={styles.frame} data-part="frame">
-          <PixelArt
-            path={artPath}
-            color={color}
-            delay={animated ? GROW_MS + 70 : null}
-            className={styles.art}
-          />
-          {[0, 1, 2, 3].map((corner) => (
-            <span
-              key={corner}
-              className={styles.corner}
-              data-part="corner"
-              aria-hidden="true"
-            />
-          ))}
-        </div>
+        <ArtFrame
+          path={artPath}
+          color={color}
+          size={168}
+          delay={animated ? GROW_MS + 70 : null}
+        />
 
         <div className={styles.steps} aria-hidden="true">
           <i data-part="step" />

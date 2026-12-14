@@ -31,11 +31,18 @@ export function newEntrance(): Entrance {
   return { origin, played: false, folded: false };
 }
 
-const openViews = new Set<() => void>();
+type Folding = "next-view" | "next-command";
+const openViews = new Map<() => void, Folding>();
 
-/** Registers how to fold an open view. Returns the way to unregister it. */
-export function onFoldViews(fold: () => void): () => void {
-  openViews.add(fold);
+/**
+ * Registers how to fold an open view: when another view opens or, if it is not
+ * needed while typing, with any command. Returns the way to unregister it.
+ */
+export function onFoldViews(
+  fold: () => void,
+  when: Folding = "next-view",
+): () => void {
+  openViews.set(fold, when);
   return () => openViews.delete(fold);
 }
 
@@ -44,7 +51,12 @@ export function onFoldViews(fold: () => void): () => void {
  * the new view, so the terminal measures the final heights when it scrolls.
  */
 export function foldViews() {
-  for (const fold of openViews) fold();
+  for (const fold of openViews.keys()) fold();
+}
+
+/** A command is about to run. */
+export function foldOnCommand() {
+  for (const [fold, when] of openViews) if (when === "next-command") fold();
 }
 
 export function prefersStill(): boolean {
@@ -84,9 +96,29 @@ export function createEntrance(color: string) {
     return animation;
   };
 
+  const enter = (
+    element: Element,
+    delay: number,
+    from: Keyframe,
+    duration = 160,
+  ) => {
+    animate(element, [{ opacity: 0, ...from }, {}], duration, delay);
+  };
+
   return {
-    /** An outline travels from the origin and becomes `target`'s frame. */
-    grow(target: HTMLElement, entrance: Entrance) {
+    /**
+     * An outline travels from the origin and becomes the frame of `view`;
+     * its crosses then go from the center to the corners.
+     */
+    framed(view: Element, entrance: Entrance, spread = 90) {
+      view.querySelectorAll('[data-part="corner"]').forEach((corner, i) => {
+        const x = i % 2 ? -spread : spread;
+        const y = i < 2 ? spread : -spread;
+        const transform = `translate(${x}px, ${y}px)`;
+        enter(corner, GROW_MS, { transform }, 200);
+      });
+      const target = view.querySelector<HTMLElement>('[data-part="frame"]');
+      if (!target) return;
       const from =
         entrance.origin ?? commandLine(target)?.getBoundingClientRect();
       if (!from) return;
@@ -118,9 +150,7 @@ export function createEntrance(color: string) {
     },
 
     /** Moves an element into place. */
-    enter(element: Element, delay: number, from: Keyframe, duration = 160) {
-      animate(element, [{ opacity: 0, ...from }, {}], duration, delay);
-    },
+    enter,
 
     /** A block of color covers the element, turns black and uncovers it. */
     reveal(element: HTMLElement, delay: number) {
