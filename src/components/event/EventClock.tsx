@@ -5,9 +5,12 @@ import { clockParts, eventClock, eventDate } from "@/lib/event-clock";
 import { useEventState } from "./EventState";
 import styles from "./EventClock.module.css";
 
-/** How long until the event starts or ends, for who has not signed in yet. */
+/**
+ * How long until the event starts or ends, for who has not signed in yet.
+ * During a pause the whole window is the pause screen.
+ */
 export default function EventClock() {
-  const { config, paused, clockOffset } = useEventState();
+  const { config, clockOffset } = useEventState();
   const [now, setNow] = useState(0);
 
   useEffect(() => {
@@ -18,13 +21,12 @@ export default function EventClock() {
   }, [clockOffset]);
 
   const clock = config && now > 0 ? eventClock(config, now) : null;
-  // The space is kept, so nothing jumps when the time arrives.
-  if (!config || !clock) return <div className={styles.clock} />;
+  if (!config || !clock) return null;
   const { label, left } = clock;
   return (
-    <div className={styles.clock}>
-      <p className={styles.label}>{paused ? "Evento en pausa" : label}</p>
-      {left !== null && !paused && (
+    <div>
+      <p className={styles.label}>{label}</p>
+      {left !== null && (
         <div className={styles.parts} role="timer" aria-live="off">
           {clockParts(left).map(([value, unit]) => (
             <span key={unit}>
