@@ -49,13 +49,11 @@ async function inspect(tx: Tx): Promise<Work> {
     );
   }
 
-  const seats = waiting
-    .slice(0, free.length)
-    .map((team, i) => ({
-      teamId: team.id,
-      plaza: free[i].number,
-      flags: free[i].flags,
-    }));
+  const seats = waiting.slice(0, free.length).map((team, i) => ({
+    teamId: team.id,
+    plaza: free[i].number,
+    flags: free[i].flags,
+  }));
   const assigned = await tx.plaza.findMany({
     where: { teamId: { not: null } },
     select: {
