@@ -429,7 +429,7 @@ body::after {
 }
 
 /* ---- In another window: the effects rest and the text stays sharp ---- */
-:where([data-away]) * {
+:where([data-away], [data-away] *) {
   animation: none;
 }
 
