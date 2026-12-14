@@ -411,6 +411,10 @@ body::after {
   display: none !important;
 }
 
+.past-output * {
+  animation: none;
+}
+
 .crt-phosphor-disabled * {
   text-shadow: none !important;
   animation: none !important;
