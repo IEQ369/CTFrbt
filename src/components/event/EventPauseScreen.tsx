@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { signOut } from "next-auth/react";
+import Link from "next/link";
+import { signOut, useSession } from "next-auth/react";
 import { useEventState } from "./EventState";
 import type { ThemeName } from "@/themes";
 import ThemeLayer from "@/themes/ThemeLayer";
@@ -65,6 +66,7 @@ export default function EventPauseScreen({
   theme: ThemeName | null;
 }) {
   const { config, ready, refresh } = useEventState();
+  const { data: session } = useSession();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState("");
   const checkStatus = async () => {
@@ -116,12 +118,18 @@ export default function EventPauseScreen({
           >
             {checking ? "Comprobando…" : "Comprobar estado"}
           </button>
-          <button
-            className="btn"
-            onClick={() => void signOut({ callbackUrl: "/auth/signin" })}
-          >
-            Cerrar sesión
-          </button>
+          {session?.user ? (
+            <button
+              className="btn"
+              onClick={() => void signOut({ callbackUrl: "/auth/signin" })}
+            >
+              Cerrar sesión
+            </button>
+          ) : (
+            <Link href="/auth/signin" className="btn">
+              Entrar
+            </Link>
+          )}
         </div>
       </section>
     </div>
