@@ -56,7 +56,8 @@ export default function TeamIcon({
   const IconComponent = useMemo(() => {
     if (!moduleIcons && !cachedIconsModule) return null;
     const source = moduleIcons || cachedIconsModule;
-    return source ? source[name] : null;
+    // Anything else, like "constructor", is not an icon and breaks the page.
+    return source && name.startsWith("Gi") ? source[name] : null;
   }, [name, moduleIcons]);
 
   if (!IconComponent) {
