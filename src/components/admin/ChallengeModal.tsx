@@ -347,20 +347,21 @@ export default function ChallengeModal({
                   {field(
                     "Categoría",
                     (id) => (
-                      <>
-                        <input
-                          id={id}
-                          className="form-input"
-                          list={`${formId}-categories`}
-                          value={values.category}
-                          onChange={(e) => set({ category: e.target.value })}
-                        />
-                        <datalist id={`${formId}-categories`}>
-                          {categoryOptions.map((name) => (
-                            <option key={name} value={name} />
-                          ))}
-                        </datalist>
-                      </>
+                      <select
+                        id={id}
+                        className="form-input"
+                        value={values.category}
+                        onChange={(e) => set({ category: e.target.value })}
+                      >
+                        <option value="" disabled>
+                          Elige una categoría
+                        </option>
+                        {categoryOptions.map((name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
                     ),
                     "category",
                   )}

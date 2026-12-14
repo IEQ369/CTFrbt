@@ -39,8 +39,8 @@ export default function AdminDashboard() {
   // While opening the tab: a refresh keeps the list on screen.
   const [announcementsLoading, setAnnouncementsLoading] = useState(true);
 
-  // Suggestions for the category input: the usual set plus anything already
-  // in use, so custom categories are reusable without editing code.
+  // The categories to choose from: the usual ones plus any already in use,
+  // such as one that came with an import.
   const categoryOptions = Array.from(
     new Set([
       "web",
@@ -48,6 +48,9 @@ export default function AdminDashboard() {
       "pwn",
       "forensics",
       "reverse",
+      "osint",
+      "mobile",
+      "blockchain",
       "misc",
       ...challenges.map((c) => c.category),
     ]),

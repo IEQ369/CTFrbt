@@ -10,6 +10,7 @@ const valid = {
   ...EMPTY_CHALLENGE,
   title: "Reto",
   description: "Texto",
+  category: "web",
   flag: "flag{x}",
 };
 const hint = { content: "a", cost: 1, purchased: false };
@@ -24,6 +25,7 @@ describe("validateChallenge", () => {
   it("points to the tab that holds the problem", () => {
     expect(tabOf({ title: " " })).toBe("general");
     expect(tabOf({ description: "" })).toBe("general");
+    expect(tabOf({ category: EMPTY_CHALLENGE.category })).toBe("general");
     expect(tabOf({ points: 1.5 })).toBe("general");
     expect(tabOf({ points: NaN })).toBe("general");
     expect(tabOf({ link: "javascript:alert(1)" })).toBe("general");
