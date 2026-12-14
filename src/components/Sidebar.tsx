@@ -176,6 +176,7 @@ export default function Sidebar({ session }: { session: Session | null }) {
       },
       { label: "scoreboard", icon: "file", command: "scoreboard" },
       { label: "rules", icon: "file", command: "rules" },
+      { label: "anuncios", icon: "file", command: "anuncios" },
       { label: "perfil", icon: "file", command: "perfil" },
       ...(isAdmin
         ? [{ label: "admin", icon: "file" as const, href: "/admin" }]

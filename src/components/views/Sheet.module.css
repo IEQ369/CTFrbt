@@ -1,8 +1,7 @@
-.rules {
-  --c: #ffb000;
+.view {
   max-width: 760px;
 }
-.rules[hidden] {
+.view[hidden] {
   display: none;
 }
 .bar {
@@ -13,7 +12,6 @@
 }
 .folded {
   composes: folded from "./ProfileView.module.css";
-  --c: #ffb000;
 }
 
 .sheet {
@@ -27,7 +25,7 @@
 .sheet * {
   animation: none;
 }
-.intro {
+.sheet > p {
   padding-bottom: 10px;
   color: var(--fg-muted);
   font-size: 14px;
@@ -40,22 +38,29 @@
 }
 .sheet li {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   background: #1d1d21;
 }
 .sheet li b {
   position: relative;
   display: grid;
   place-items: center;
+  min-width: 38px;
+  white-space: pre;
+  padding: 0 8px;
   background: var(--lines) var(--c);
   color: #000;
   font-size: 14px;
   text-shadow: none;
 }
-.sheet li p {
+.sheet li div {
   padding: 9px 14px;
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+.sheet li strong {
+  display: block;
+  color: var(--c);
 }

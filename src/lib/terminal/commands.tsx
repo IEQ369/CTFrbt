@@ -5,6 +5,8 @@ import ChallengeView, { ChallengeData } from "@/components/ChallengeView";
 import { Session } from "next-auth";
 import { ScoreboardView } from "@/components/views/ScoreboardView";
 import { RulesView } from "@/components/views/RulesView";
+import { AnnouncementsView } from "@/components/views/AnnouncementsView";
+import type { Announcement } from "@/lib/notifications";
 import { challengeArtPaths } from "@/lib/art/challenge-look";
 import { foldViews, newEntrance } from "./entrance";
 import { loadProfile } from "./profile";
@@ -190,6 +192,10 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
             reglas
           </li>
           <li>
+            <span style={{ color: "var(--fg)" }}>anuncios</span> - Muestra los
+            avisos de los organizadores
+          </li>
+          <li>
             <span style={{ color: "var(--fg)" }}>perfil</span> - Muestra tus
             puntos y tu logo, y deja cambiarlo
           </li>
@@ -333,57 +339,9 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
     if (!found) return;
     const targetPath = found.path;
 
-    if (targetPath === "~/rules.txt") {
-      try {
-        const data = (await fetchCached("/api/rules")) as { rules?: string };
-        appendOutput(
-          <div style={{ whiteSpace: "pre-wrap" }}>
-            {data.rules || "Todavía no hay reglas publicadas."}
-          </div>,
-          "view",
-        );
-      } catch {
-        appendOutput("No se pudieron leer las reglas.", "error");
-      }
-      return;
-    }
-
-    if (targetPath === "~/announcements.txt") {
-      try {
-        const data = (await fetchCached("/api/announcements")) as {
-          announcements?: {
-            id: string;
-            title: string;
-            content: string;
-            createdAt: string;
-          }[];
-        };
-        const announcements = data.announcements ?? [];
-        if (announcements.length === 0) {
-          appendOutput("Todavía no hay anuncios.");
-          return;
-        }
-        appendOutput(
-          <div style={{ maxWidth: "700px" }}>
-            {announcements.map((a) => (
-              <div key={a.id} style={{ marginBottom: "18px" }}>
-                <div style={{ color: "var(--neon-cyan)" }}>{a.title}</div>
-                <div style={{ color: "var(--fg-dim)", fontSize: "12px" }}>
-                  {new Date(a.createdAt).toLocaleString()}
-                </div>
-                <div style={{ whiteSpace: "pre-wrap", marginTop: "4px" }}>
-                  {a.content}
-                </div>
-              </div>
-            ))}
-          </div>,
-          "view",
-        );
-      } catch {
-        appendOutput("No se pudieron leer los anuncios.", "error");
-      }
-      return;
-    }
+    if (targetPath === "~/rules.txt") return COMMAND_REGISTRY.rules([], ctx);
+    if (targetPath === "~/announcements.txt")
+      return COMMAND_REGISTRY.anuncios([], ctx);
 
     if (targetPath.startsWith("~/challenges/")) {
       const fileName = targetPath.slice(targetPath.lastIndexOf("/") + 1);
@@ -506,6 +464,26 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       );
     } catch {
       appendOutput("No se pudieron cargar las reglas.", "error");
+    }
+  },
+
+  anuncios: async (args, { appendOutput }) => {
+    try {
+      const { announcements = [] } = (await fetchCached(
+        "/api/announcements",
+      )) as { announcements?: Announcement[] };
+      foldViews();
+      appendOutput(
+        <div style={{ margin: "16px 0" }}>
+          <AnnouncementsView
+            announcements={announcements}
+            entrance={newEntrance("next-command")}
+          />
+        </div>,
+        "view",
+      );
+    } catch {
+      appendOutput("No se pudieron cargar los anuncios.", "error");
     }
   },
 
