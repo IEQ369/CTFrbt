@@ -26,6 +26,12 @@ services:
       RATE_LIMIT_IP_MAX: ${RATE_LIMIT_IP_MAX:-600}
       RATE_LIMIT_AUTH_MAX: ${RATE_LIMIT_AUTH_MAX:-120}
       LOGIN_LOCKOUT_IP_MAX: ${LOGIN_LOCKOUT_IP_MAX:-60}
+      # Without these, imported passwords are not emailed.
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASS: ${MAIL_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     depends_on:
       postgres:
         condition: service_healthy
