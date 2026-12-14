@@ -31,6 +31,22 @@ export function newEntrance(): Entrance {
   return { origin, played: false, folded: false };
 }
 
+const openViews = new Set<() => void>();
+
+/** Registers how to fold an open view. Returns the way to unregister it. */
+export function onFoldViews(fold: () => void): () => void {
+  openViews.add(fold);
+  return () => openViews.delete(fold);
+}
+
+/**
+ * Folds what was open before showing something new. Run it right before adding
+ * the new view, so the terminal measures the final heights when it scrolls.
+ */
+export function foldViews() {
+  for (const fold of openViews) fold();
+}
+
 export function prefersStill(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

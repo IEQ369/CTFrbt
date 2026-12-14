@@ -22,6 +22,7 @@ import { categoryColor } from "@/lib/art/challenge-look";
 import {
   GROW_MS,
   createEntrance,
+  onFoldViews,
   prefersStill,
   type Entrance,
 } from "@/lib/terminal/entrance";
@@ -413,6 +414,7 @@ export default function ChallengeView({
     },
     [entrance],
   );
+  useEffect(() => onFoldViews(() => fold(true)), [fold]);
 
   // A long description must not push the flag field out of the screen.
   useLayoutEffect(() => {

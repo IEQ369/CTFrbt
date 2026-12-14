@@ -6,7 +6,7 @@ import { Session } from "next-auth";
 import { ScoreboardView } from "@/components/views/ScoreboardView";
 import { RulesView } from "@/components/views/RulesView";
 import { challengeArt } from "@/lib/art/challenge-look";
-import { newEntrance } from "./entrance";
+import { foldViews, newEntrance } from "./entrance";
 import { TeamView } from "@/components/views/TeamView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
@@ -394,6 +394,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
             .map((c) => c.id),
         );
 
+        foldViews();
         appendOutput(
           <div style={{ margin: "16px 0" }}>
             <ChallengeView
