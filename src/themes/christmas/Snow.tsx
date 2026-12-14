@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { backdropFrameMs, backdropTick } from "@/lib/backdrop";
+import { isAway, watchPresence } from "@/lib/presence";
 import {
   advance,
   CHAR_WIDTH,
@@ -201,13 +202,14 @@ function startSnow(canvas: HTMLCanvasElement): () => void {
 
   const update = () => {
     stop();
-    if (motion.matches) {
+    if (motion.matches || isAway()) {
       try {
-        renderStill();
+        if (motion.matches) renderStill();
+        else render();
       } catch (error) {
         fail(error);
       }
-    } else if (!document.hidden) {
+    } else {
       frames = drawMs = pace = 0;
       last = performance.now();
       handle = requestAnimationFrame(frame);
@@ -216,13 +218,13 @@ function startSnow(canvas: HTMLCanvasElement): () => void {
 
   const onResize = () => {
     resize();
-    if (motion.matches) update();
+    if (!handle) update();
   };
 
   const dispose = () => {
     stop();
     window.removeEventListener("resize", onResize);
-    document.removeEventListener("visibilitychange", update);
+    unwatch();
     motion.removeEventListener("change", update);
     sprites.clear();
   };
@@ -235,7 +237,7 @@ function startSnow(canvas: HTMLCanvasElement): () => void {
   };
 
   window.addEventListener("resize", onResize);
-  document.addEventListener("visibilitychange", update);
+  const unwatch = watchPresence(update);
   motion.addEventListener("change", update);
   update();
   return dispose;

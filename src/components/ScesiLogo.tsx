@@ -313,7 +313,7 @@ function startLogo(
         decoration = loaded;
         materials = [...BASE_MATERIALS, ...loaded.materials];
         loadSymbols();
-        if (motion.matches) update();
+        if (!handle) update();
       })
       .catch((error) => console.warn("Logo without theme:", error));
   }
