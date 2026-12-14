@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { backdropFrameMs, backdropTick } from "@/lib/backdrop";
 import {
   advance,
   CHAR_WIDTH,
@@ -14,12 +15,11 @@ import {
 } from "./flakes";
 import { COLORS } from "./palette";
 
-const FRAME_MS = 1000 / 30;
 const MAX_STEP = 0.1; // seconds; a paused tab must not make the snow jump
 const MAX_DPR = 1.5;
 const SAMPLE = 60; // frames between quality checks
 const SLOW_DRAW_MS = 8;
-const SLOW_FRAME_MS = 55;
+const SLOW_PACE = 1.65; // times the expected wait between frames
 const THROTTLED_MS = 250; // the browser slowed a covered window, not the machine
 const MIN_QUALITY = 0.25;
 
@@ -70,10 +70,11 @@ function startSnow(canvas: HTMLCanvasElement): () => void {
   let quality = 1;
   let handle = 0;
   let last = 0;
+  let tick = 0;
   let time = 0;
   let frames = 0;
   let drawMs = 0;
-  let gapMs = 0;
+  let pace = 0;
 
   const resize = () => {
     const nextDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -162,16 +163,17 @@ function startSnow(canvas: HTMLCanvasElement): () => void {
 
   // Slow machine: fewer flakes. It never goes back up, to avoid oscillating.
   const checkQuality = () => {
-    if (drawMs / frames > SLOW_DRAW_MS || gapMs / frames > SLOW_FRAME_MS) {
+    if (drawMs / frames > SLOW_DRAW_MS || pace / frames > SLOW_PACE) {
       quality = Math.max(MIN_QUALITY, quality * 0.7);
     }
-    frames = drawMs = gapMs = 0;
+    frames = drawMs = pace = 0;
   };
 
   const frame = (now: number) => {
     handle = requestAnimationFrame(frame);
+    if (backdropTick(now) === tick) return;
+    tick = backdropTick(now);
     const gap = now - last;
-    if (gap < FRAME_MS - 3) return;
     last = now;
     try {
       const began = performance.now();
@@ -184,7 +186,7 @@ function startSnow(canvas: HTMLCanvasElement): () => void {
       if (gap < THROTTLED_MS) {
         frames += 1;
         drawMs += performance.now() - began;
-        gapMs += gap;
+        pace += gap / backdropFrameMs();
       }
       if (frames >= SAMPLE) checkQuality();
     } catch (error) {
@@ -206,7 +208,7 @@ function startSnow(canvas: HTMLCanvasElement): () => void {
         fail(error);
       }
     } else if (!document.hidden) {
-      frames = drawMs = gapMs = 0;
+      frames = drawMs = pace = 0;
       last = performance.now();
       handle = requestAnimationFrame(frame);
     }
@@ -258,6 +260,7 @@ export default function Snow() {
         height: "100%",
         zIndex: 1,
         pointerEvents: "none",
+        animation: "none",
       }}
     />
   );
