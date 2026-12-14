@@ -28,6 +28,8 @@ const IntroContext = createContext<IntroPhase>("done");
 export const useIntroPhase = () => useContext(IntroContext);
 
 const YEAR = 60 * 60 * 24 * 365;
+/** By then `.window-waiting` has shown the window: it must not hide again. */
+const TOO_LATE_MS = 10_000;
 
 /** The entry of the platform, once per browser. A click or a key skips it. */
 export default function Intro({
@@ -46,9 +48,8 @@ export default function Intro({
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPhase((now) =>
-      now !== "waiting" ? now : still.matches ? "done" : "playing",
-    );
+    const skipped = still.matches || performance.now() > TOO_LATE_MS;
+    setPhase((now) => (now !== "waiting" ? now : skipped ? "done" : "playing"));
     const replay = () => setPhase("playing");
     window.addEventListener(REPLAY_EVENT, replay);
     return () => window.removeEventListener(REPLAY_EVENT, replay);
@@ -61,7 +62,7 @@ export default function Intro({
     const began = performance.now();
     const skip = (event: MouseEvent | KeyboardEvent) => {
       // Not the click or the Enter that asked to see it again.
-      if (event.timeStamp < began) return;
+      if (event.timeStamp <= began) return;
       if (!("repeat" in event && event.repeat)) finish();
     };
     const stop = startIntro(ref.current, introLook(theme), {
