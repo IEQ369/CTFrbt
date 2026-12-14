@@ -424,6 +424,19 @@ body::after {
   animation: none !important;
 }
 
+/* ---- In another window: the effects rest and the text stays sharp ---- */
+:where([data-away]) * {
+  animation: none;
+}
+
+[data-away] body::before {
+  animation-play-state: paused;
+}
+
+[data-away] body::after {
+  animation: none;
+}
+
 /* ---- Accessibility: Reduced Motion ---- */
 @media (prefers-reduced-motion: reduce) {
   body::before,
