@@ -8,7 +8,7 @@ import { RulesView } from "@/components/views/RulesView";
 import { challengeArtPaths } from "@/lib/art/challenge-look";
 import { foldViews, newEntrance } from "./entrance";
 import { loadProfile } from "./profile";
-import { DEFAULT_ICON, loadIconPath } from "@/lib/art/gi-icons";
+import { loadIconPath } from "@/lib/art/gi-icons";
 import { ProfileView } from "@/components/views/ProfileView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
@@ -476,8 +476,8 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
       return;
     }
     try {
-      const profile = await loadProfile();
-      const path = await loadIconPath(profile.team?.icon ?? DEFAULT_ICON);
+      const profile = await loadProfile(session.user.isAdmin === true);
+      const path = await loadIconPath(profile.logo.icon);
       foldViews();
       appendOutput(
         <div style={{ margin: "16px 0" }}>

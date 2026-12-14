@@ -8,6 +8,7 @@ import {
   loadIcons,
   visibleAccent,
 } from "@/lib/art/gi-icons";
+import { cleanLogo } from "@/lib/terminal/admin-logo";
 
 const names = Object.keys(icons).filter((name) => name.startsWith("Gi"));
 
@@ -34,5 +35,16 @@ describe("profile logo", () => {
     expect(visibleAccent("#ffb000")).toBe("#ffb000");
     expect(visibleAccent("#000000")).toContain("white");
     expect(visibleAccent("red")).toBe("#ffffff");
+  });
+});
+
+describe("admin logo", () => {
+  it("replaces each part of what is stored that is not valid", () => {
+    const logo = { icon: "GiRaven", color: "#12abEF" };
+    expect(cleanLogo(logo)).toEqual(logo);
+    const fallback = { icon: DEFAULT_ICON, color: "#ffffff" };
+    for (const value of [null, 5, [], { icon: "constructor", color: "red" }])
+      expect(cleanLogo(value)).toEqual(fallback);
+    expect(cleanLogo({ icon: 1, color: "#000000" }).color).toBe("#000000");
   });
 });

@@ -9,7 +9,7 @@
   font: inherit;
   cursor: pointer;
 }
-.profile button:focus-visible {
+.profile :is(a, button):focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 }
@@ -94,6 +94,12 @@
 .stat small {
   color: #a8a8a8;
   font-size: 12px;
+}
+.panel b {
+  font-size: 18px;
+}
+.panel:hover {
+  background: #2f2f35;
 }
 .customize {
   background: var(--lines) var(--c);

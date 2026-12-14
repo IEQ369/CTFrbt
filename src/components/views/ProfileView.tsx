@@ -8,18 +8,13 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import TeamIconSelector from "@/components/admin/TeamIconSelector";
 import ArtFrame from "@/components/ui/ArtFrame";
 import effects from "@/components/ui/effects.module.css";
-import {
-  COLOR_REGEX,
-  DEFAULT_COLOR,
-  DEFAULT_ICON,
-  loadIconPath,
-  visibleAccent,
-} from "@/lib/art/gi-icons";
+import { COLOR_REGEX, loadIconPath, visibleAccent } from "@/lib/art/gi-icons";
 import { serverMessage } from "@/lib/server-messages";
 import { invalidateCache } from "@/lib/terminal/cache";
 import {
@@ -29,6 +24,7 @@ import {
   prefersStill,
   type Entrance,
 } from "@/lib/terminal/entrance";
+import { cleanLogo, saveAdminLogo, type Logo } from "@/lib/terminal/admin-logo";
 import { loadProfile, type Profile } from "@/lib/terminal/profile";
 import TeamForms from "./TeamForms";
 import styles from "./ProfileView.module.css";
@@ -50,18 +46,13 @@ export function ProfileView({
   const [animated] = useState(() => !entrance.played && !prefersStill());
   // When to draw the logo: with the entrance, again for a new logo, or at once.
   const [delay, setDelay] = useState(animated ? GROW_MS + 70 : null);
-  // What is being tried on; the server only hears about it on save.
-  const [draft, setDraft] = useState<{ icon: string; color: string } | null>(
-    null,
-  );
+  // What is being tried on, until it is saved.
+  const [draft, setDraft] = useState<Logo | null>(null);
   const [saving, setSaving] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
 
-  const { team, individual, challenges } = profile;
-  const saved = {
-    icon: team?.icon || DEFAULT_ICON,
-    color: COLOR_REGEX.test(team?.color ?? "") ? team!.color : DEFAULT_COLOR,
-  };
+  const { team, admin, logo: saved, individual, challenges } = profile;
+  const isAdmin = session?.user?.isAdmin === true;
   const icon = draft?.icon ?? saved.icon;
   const color =
     draft && COLOR_REGEX.test(draft.color) ? draft.color : saved.color;
@@ -70,11 +61,11 @@ export function ProfileView({
 
   const reload = useCallback(async () => {
     try {
-      setProfile(await loadProfile());
+      setProfile(await loadProfile(isAdmin));
     } catch {
       /* keep what is on screen */
     }
-  }, []);
+  }, [isAdmin]);
 
   // `initial` is a copy from when it was opened: points change meanwhile.
   useEffect(() => {
@@ -131,6 +122,18 @@ export function ProfileView({
       toast.error("El color debe ser un código como #ff00aa");
       return;
     }
+    if (admin) {
+      try {
+        saveAdminLogo(draft);
+      } catch {
+        toast.error("El navegador no dejó guardar el logo");
+        return;
+      }
+      setProfile((now) => ({ ...now, logo: draft }));
+      setDraft(null);
+      toast.success("Logo guardado en este navegador");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/teams", {
@@ -143,9 +146,11 @@ export function ProfileView({
         toast.error(serverMessage(data.error, "No se pudo guardar"));
         return;
       }
-      setProfile((now) =>
-        now.team ? { ...now, team: { ...now.team, ...data.team } } : now,
-      );
+      setProfile((now) => ({
+        ...now,
+        team: now.team && { ...now.team, ...data.team },
+        logo: cleanLogo(data.team),
+      }));
       invalidateCache("/api/teams");
       invalidateCache("/api/leaderboard");
       setDraft(null);
@@ -157,7 +162,7 @@ export function ProfileView({
     }
   };
 
-  if (!team) {
+  if (!team && !admin) {
     return individual ? (
       <p style={{ color: "var(--fg-muted)" }}>
         Tu cuenta no compite: no tiene puntos ni logo.
@@ -173,11 +178,16 @@ export function ProfileView({
     );
   }
 
-  const solved = challenges.filter((c) => c.isSolved).length;
+  // For an admin, what someone has solved; for the rest, what is theirs.
+  const isDone = (c: Profile["challenges"][number]) =>
+    admin ? c.solveCount > 0 : c.isSolved;
+  const solved = challenges.filter(isDone).length;
   const canCustomize =
+    !team ||
     individual ||
     team.members.some((m) => m.id === session?.user?.id && m.isTeamLeader);
-  const title = individual ? (session?.user?.name ?? team.name) : team.name;
+  const title = team && !individual ? team.name : session?.user?.name;
+  const rank = profile.rank ? `#${profile.rank}` : "–";
 
   return (
     <div style={{ "--c": accent } as CSSProperties}>
@@ -194,7 +204,7 @@ export function ProfileView({
         aria-label="Perfil"
       >
         <div className={styles.bar} data-part="bar">
-          <b>{profile.rank ? `#${profile.rank}` : "–"}</b>
+          <b>{admin ? "ADMIN" : rank}</b>
           <h2>{title}</h2>
           <span>@{session?.user?.alias}</span>
           <button
@@ -210,25 +220,49 @@ export function ProfileView({
         <div className={styles.middle}>
           <div className={styles.column}>
             <div className={styles.stat} data-part="stat">
-              <b>{team.score}</b>
-              <small>puntos</small>
+              <b>{team ? team.score : profile.ranked}</b>
+              <small>
+                {team ? "puntos" : individual ? "participantes" : "equipos"}
+              </small>
             </div>
             <div className={styles.stat} data-part="stat">
-              <b>{profile.rank ? `#${profile.rank}` : "–"}</b>
-              <small>
-                puesto de {profile.ranked}
-                {profile.frozen && " (tabla congelada)"}
-              </small>
+              {admin ? (
+                <>
+                  <b>
+                    {solved} / {challenges.length}
+                  </b>
+                  <small>retos con alguna solución</small>
+                </>
+              ) : (
+                <>
+                  <b>{rank}</b>
+                  <small>
+                    puesto de {profile.ranked}
+                    {profile.frozen && " (tabla congelada)"}
+                  </small>
+                </>
+              )}
             </div>
           </div>
           <ArtFrame path={path} color={color} size={260} delay={delay} />
           <div className={styles.column}>
-            <div className={styles.stat} data-part="stat">
-              <b>
-                {solved} / {challenges.length}
-              </b>
-              <small>retos resueltos</small>
-            </div>
+            {admin ? (
+              <Link
+                href="/admin"
+                className={`${styles.stat} ${styles.panel}`}
+                data-part="stat"
+              >
+                <b>panel</b>
+                <small>administrar el evento</small>
+              </Link>
+            ) : (
+              <div className={styles.stat} data-part="stat">
+                <b>
+                  {solved} / {challenges.length}
+                </b>
+                <small>retos resueltos</small>
+              </div>
+            )}
             {canCustomize ? (
               <button
                 className={`${styles.stat} ${styles.customize}`}
@@ -241,7 +275,7 @@ export function ProfileView({
               </button>
             ) : (
               <div className={styles.stat} data-part="stat">
-                <b>{team.members.length}</b>
+                <b>{team?.members.length}</b>
                 <small>miembros</small>
               </div>
             )}
@@ -255,13 +289,13 @@ export function ProfileView({
                 <i
                   key={c.id}
                   data-part="solved"
-                  data-solved={c.isSolved}
+                  data-solved={isDone(c)}
                   title={c.title}
                 />
               ))}
             </div>
             <p className={styles.note} data-part="pane">
-              un bloque por reto
+              un bloque por reto{admin && ", encendido si alguien lo resolvió"}
             </p>
           </>
         )}
@@ -312,7 +346,7 @@ export function ProfileView({
           </div>
         )}
 
-        {!individual && (
+        {team && !individual && (
           <div className={styles.pane} data-part="pane">
             <ul>
               {team.members.map((m) => (
