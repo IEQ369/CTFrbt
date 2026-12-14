@@ -14,3 +14,24 @@ export function parseParticipationMode(
 ): ParticipationMode | null {
   return PARTICIPATION_MODES.find((mode) => mode === value) ?? null;
 }
+
+/**
+ * The mode from free text (a CSV column), tolerating case, accents and word
+ * separators: "Presencial", "in-person" and "VIRTUAL" all resolve.
+ * @param value raw value from an imported row
+ * @returns the mode, or null when it cannot be resolved
+ */
+export function normalizeParticipationMode(
+  value: unknown,
+): ParticipationMode | null {
+  if (typeof value !== "string") return null;
+  const key = value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s-]+/g, "_");
+  if (key === "in_person" || key === "presencial") return "IN_PERSON";
+  if (key === "virtual") return "VIRTUAL";
+  return null;
+}

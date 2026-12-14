@@ -111,3 +111,10 @@ export function validatePasswordPair(
 
   return { ok: true };
 }
+
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Whether `value` is a plausible email address (imported rows only). */
+export function isValidEmail(value: string): boolean {
+  return EMAIL_REGEX.test(value.trim());
+}

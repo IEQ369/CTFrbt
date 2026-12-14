@@ -6,6 +6,7 @@ import LoadingSpinner from "../ui/LoadingSpinner";
 import { useSortableTable } from "@/hooks/useSortableTable";
 import { filterUsers, type UserFilter } from "@/lib/admin-view";
 import UserModal, { type UserFormValues } from "./UserModal";
+import ImportUsersModal from "./ImportUsersModal";
 
 interface User {
   id: string;
@@ -46,6 +47,7 @@ export default function UsersView({
   const [loading, setLoading] = useState(true);
   // null: closed, "new": creating, otherwise the user being edited.
   const [modal, setModal] = useState<User | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<UserFilter>("all");
 
@@ -196,9 +198,14 @@ export default function UsersView({
             : `${visibleUsers.length} de ${users.length}`}
           )
         </h2>
-        <button className="btn" onClick={() => setModal("new")}>
-          + Nuevo usuario
-        </button>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button className="btn" onClick={() => setImporting(true)}>
+            + Importar CSV
+          </button>
+          <button className="btn" onClick={() => setModal("new")}>
+            + Nuevo usuario
+          </button>
+        </div>
       </div>
 
       <div
@@ -365,6 +372,13 @@ export default function UsersView({
           teams={teams}
           onClose={() => setModal(null)}
           onSave={saveUser}
+        />
+      )}
+
+      {importing && (
+        <ImportUsersModal
+          onClose={() => setImporting(false)}
+          onImported={loadUsers}
         />
       )}
     </div>
