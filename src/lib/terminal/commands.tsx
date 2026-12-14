@@ -12,7 +12,7 @@ import { loadIconPath } from "@/lib/art/gi-icons";
 import { ProfileView } from "@/components/views/ProfileView";
 import { CategoryView } from "@/components/views/CategoryView";
 import TeamIcon from "@/components/ui/TeamIcon";
-import { replayIntro } from "@/lib/intro/replay";
+import { NO_MOTION, replayIntro } from "@/lib/intro/replay";
 import { fetchCached, invalidateCache } from "./cache";
 import {
   complete,
@@ -461,10 +461,7 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
 
   intro: (args, { appendOutput }) => {
     if (replayIntro()) return;
-    appendOutput(
-      "Tu dispositivo tiene las animaciones desactivadas.",
-      "system",
-    );
+    appendOutput(NO_MOTION, "system");
   },
 
   logout: async (args, { appendOutput }) => {

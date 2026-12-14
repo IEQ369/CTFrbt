@@ -58,21 +58,23 @@ export default function Intro({
     if (phase !== "playing" || !ref.current) return;
     document.cookie = `${INTRO_COOKIE}=1; path=/; max-age=${YEAR}; samesite=lax`;
     const finish = () => setPhase("opening");
-    const onKey = (event: KeyboardEvent) => {
-      // Not the Enter that is still down after typing `intro`.
-      if (!event.repeat) finish();
+    const began = performance.now();
+    const skip = (event: MouseEvent | KeyboardEvent) => {
+      // Not the click or the Enter that asked to see it again.
+      if (event.timeStamp < began) return;
+      if (!("repeat" in event && event.repeat)) finish();
     };
     const stop = startIntro(ref.current, introLook(theme), {
       onOpen: () => setBackdropCovered(false),
       onEnd: finish,
     });
     // Not on press: the rest of the touch would reach the window.
-    window.addEventListener("click", finish);
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("click", skip);
+    window.addEventListener("keydown", skip);
     return () => {
       stop();
-      window.removeEventListener("click", finish);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("click", skip);
+      window.removeEventListener("keydown", skip);
     };
   }, [phase, theme]);
 
