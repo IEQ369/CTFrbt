@@ -288,6 +288,7 @@ export default function ScesiLogo() {
 
   return (
     <div
+      className="dot-grid"
       style={{
         position: "fixed",
         inset: 0,
@@ -295,7 +296,6 @@ export default function ScesiLogo() {
         display: "grid",
         placeItems: "center",
         overflow: "hidden",
-        background: "#000",
       }}
     >
       <canvas

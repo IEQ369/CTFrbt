@@ -457,6 +457,14 @@ body::after {
   z-index: 10;
 }
 
+/* The backdrop behind everything. */
+.dot-grid {
+  --dot-gap: clamp(34px, 4vw, 54px);
+  background: #000
+    radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 2px) center /
+    var(--dot-gap) var(--dot-gap);
+}
+
 /* ---- Title Bar ---- */
 .title-bar {
   display: flex;
