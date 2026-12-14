@@ -46,6 +46,16 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 const OTHER_COLORS = ["#ff8fc7", "#9be564", "#8fb8ff", "#ffc48f"];
 
+const LEVELS = [
+  /^(intro|easy|f[aá]cil)/i,
+  /^(med|normal)/i,
+  /^(hard|dif|insane)/i,
+];
+
+/** 1 to 3; 0 for a difficulty the admins named some other way. */
+export const difficultyLevel = (difficulty: string): number =>
+  LEVELS.findIndex((names) => names.test(difficulty.trim())) + 1;
+
 function hash(text: string): number {
   let value = 0;
   for (const char of text)
@@ -75,4 +85,17 @@ export function challengeArt(id: string, allIds: string[]): string {
     taken.add(slot);
   }
   return CHALLENGE_ART[0];
+}
+
+/** The outline each challenge is drawn with, by challenge id. */
+export function challengeArtPaths(
+  byCategory: Record<string, { id: string }[]>,
+  icons: Record<string, string>,
+): Record<string, string> {
+  const ids = Object.values(byCategory)
+    .flat()
+    .map((c) => c.id);
+  return Object.fromEntries(
+    ids.map((id) => [id, icons[challengeArt(id, ids)]]),
+  );
 }

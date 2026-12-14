@@ -4,10 +4,20 @@ import {
   CHALLENGE_ART,
   categoryColor,
   challengeArt,
+  difficultyLevel,
 } from "@/lib/art/challenge-look";
 import { BODY, DARK, EMPTY, LIGHT, SHADOW, shade } from "@/lib/art/shade";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `reto-${i}`);
+
+describe("difficultyLevel", () => {
+  it("counts up to three, in English or Spanish", () => {
+    expect(["easy", "Fácil", "intro"].map(difficultyLevel)).toEqual([1, 1, 1]);
+    expect(["medium", "Medio"].map(difficultyLevel)).toEqual([2, 2]);
+    expect(["hard", "difícil"].map(difficultyLevel)).toEqual([3, 3]);
+    expect(difficultyLevel("legendaria")).toBe(0);
+  });
+});
 
 describe("challengeArt", () => {
   it("has an outline for every drawing", () => {

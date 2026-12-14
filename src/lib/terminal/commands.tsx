@@ -5,7 +5,7 @@ import ChallengeView, { ChallengeData } from "@/components/ChallengeView";
 import { Session } from "next-auth";
 import { ScoreboardView } from "@/components/views/ScoreboardView";
 import { RulesView } from "@/components/views/RulesView";
-import { challengeArt } from "@/lib/art/challenge-look";
+import { challengeArtPaths } from "@/lib/art/challenge-look";
 import { foldViews, newEntrance } from "./entrance";
 import { TeamView } from "@/components/views/TeamView";
 import { CategoryView } from "@/components/views/CategoryView";
@@ -387,19 +387,17 @@ export const COMMAND_REGISTRY: Record<string, CommandHandler> = {
         if (!challenge) return;
         const { default: icons } =
           await import("@/lib/art/challenge-icons.json");
-        const art = challengeArt(
-          challenge.id,
-          Object.values(data.challengesByCategory)
-            .flat()
-            .map((c) => c.id),
-        );
 
         foldViews();
         appendOutput(
           <div style={{ margin: "16px 0" }}>
             <ChallengeView
               challenge={challenge}
-              artPath={icons[art as keyof typeof icons]}
+              artPath={
+                challengeArtPaths(data.challengesByCategory, icons)[
+                  challenge.id
+                ]
+              }
               entrance={newEntrance()}
               hasTeam={data.hasTeam}
               onSolved={() => {

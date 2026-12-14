@@ -4,10 +4,12 @@ import { useEffect, useRef } from "react";
 import { BODY, DARK, EMPTY, LIGHT, shade, toneColors } from "@/lib/art/shade";
 
 const CELLS = 72;
-const CELL = 6; // canvas pixels per cell; shown at half size so it stays sharp
 const ICON_BOX = 512; // every Gi icon is drawn in this box
 const MARGIN = 3;
 const DRAW_MS = 750;
+
+// Every view of a challenge shades the same drawing: do it once.
+const shaded = new Map<string, Uint8Array>();
 
 /** The filled cells of an icon outline. */
 function rasterize(path: string): Uint8Array {
@@ -33,11 +35,14 @@ function rasterize(path: string): Uint8Array {
 export default function PixelArt({
   path,
   color,
+  cell = 6,
   delay = null,
   className,
 }: {
   path: string;
   color: string;
+  /** Canvas pixels per cell; more than it is shown at, so it stays sharp. */
+  cell?: number;
   /** Milliseconds to wait before drawing; `null` shows it finished. */
   delay?: number | null;
   className?: string;
@@ -49,15 +54,17 @@ export default function PixelArt({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const tones = shade(rasterize(path), CELLS);
+    const tones = shaded.get(path) ?? shade(rasterize(path), CELLS);
+    shaded.set(path, tones);
+    const gap = cell > 2 ? cell / 6 : 0; // too fine to see on small ones
     const colors = toneColors(color);
     const square = (i: number) => {
       if (tones[i] === EMPTY) return;
-      const side = tones[i] >= DARK ? CELL - 1 : CELL - 3;
+      const side = cell - gap * (tones[i] >= DARK ? 1 : 3);
       ctx.fillStyle = colors[tones[i]];
       ctx.fillRect(
-        (i % CELLS) * CELL,
-        Math.floor(i / CELLS) * CELL,
+        (i % CELLS) * cell,
+        Math.floor(i / CELLS) * cell,
         side,
         side,
       );
@@ -91,10 +98,10 @@ export default function PixelArt({
           ctx.strokeStyle = colors[tones[i] === EMPTY ? BODY : LIGHT];
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(x * CELL, y * CELL);
-          ctx.lineTo((x + 1) * CELL, (y + 1) * CELL);
-          ctx.moveTo((x + 1) * CELL, y * CELL);
-          ctx.lineTo(x * CELL, (y + 1) * CELL);
+          ctx.moveTo(x * cell, y * cell);
+          ctx.lineTo((x + 1) * cell, (y + 1) * cell);
+          ctx.moveTo((x + 1) * cell, y * cell);
+          ctx.lineTo(x * cell, (y + 1) * cell);
           ctx.stroke();
         }
       }
@@ -103,13 +110,13 @@ export default function PixelArt({
     clear();
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [path, color, delay]);
+  }, [path, color, cell, delay]);
 
   return (
     <canvas
       ref={ref}
-      width={CELLS * CELL}
-      height={CELLS * CELL}
+      width={CELLS * cell}
+      height={CELLS * cell}
       className={className}
       aria-hidden="true"
     />
