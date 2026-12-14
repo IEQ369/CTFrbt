@@ -39,17 +39,17 @@ flowchart TD
 
 ## Creating a challenge (admin)
 
-1. **Admin → Challenges → New challenge** and pick mode **dynamic**.
+1. **Admin → Challenges → Nuevo reto** and pick mode **Dinámico (contenedor)**.
 2. Paste the **Dockerfile** and **upload files** (binaries, sources,
    scripts). Files are stored flat; the Dockerfile `COPY`s them by their
    (sanitized) file name.
-3. **Save** — the platform validates the Dockerfile and kicks off the build.
+3. **crear** — the platform validates the Dockerfile and kicks off the build.
    The challenge card shows the build state (`BUILDING` / `READY` /
    `FAILED`) and the build log. The old image stays in place until a
    rebuild finishes, so a failed build never takes the challenge down.
 4. Optionally set a **TTL** (minutes). Without a TTL the instance expires at
    game end plus a grace window.
-5. Use **Start test instance / Stop test instance** to try the challenge
+5. Use **Instancia de prueba** in the challenge window to try the challenge
    from the admin side before the event.
 
 ### Dockerfile rules
@@ -77,8 +77,8 @@ Warnings (non-blocking): base image using `:latest`, container running as
   COPY app /srv/app
   ```
 
-- Image files go in the **Files (image build context)** panel of the challenge
-  row. The **Files (player attachments)** panel is for handouts teams
+- Image files go in the **Archivos de la imagen** panel of the challenge
+  window. The **Adjuntos** panel is for handouts teams
   download; those files never reach the build, so a `COPY` of one of them is
   rejected when the Dockerfile is saved.
 
