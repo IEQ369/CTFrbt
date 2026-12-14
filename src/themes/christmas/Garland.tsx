@@ -5,6 +5,7 @@ import { useIntroPhase } from "@/components/Intro";
 import { isAway, watchPresence } from "@/lib/presence";
 import { buildGarland } from "./garland-shape";
 import { drawSymbols } from "@/lib/logo/symbols";
+import "./garland-room.css";
 import styles from "./Garland.module.css";
 
 const TURN_MS = 1400; // a color turns off, then the next one

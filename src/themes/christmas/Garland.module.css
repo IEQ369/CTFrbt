@@ -14,12 +14,3 @@
     opacity: 0;
   }
 }
-/* Room for the lights, outside the window. */
-:global([data-theme="christmas"] .app-shell) {
-  padding: 22px 18px 16px;
-}
-@media (max-width: 768px) {
-  :global([data-theme="christmas"] .app-shell) {
-    padding: 18px 14px 0;
-  }
-}
