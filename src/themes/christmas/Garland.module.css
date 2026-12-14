@@ -7,7 +7,7 @@
 }
 .garland canvas {
   position: absolute;
-  animation: light-up 0.8s both;
+  animation: light-up 0.8s 0.4s both; /* once the window is open */
 }
 @keyframes light-up {
   from {
