@@ -3,6 +3,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { serverMessage } from "@/lib/server-messages";
+import styles from "./TeamForms.module.css";
 
 /** Create a team or join one with its code. Only in an event with teams. */
 export default function TeamForms({ onTeam }: { onTeam: () => void }) {
@@ -40,13 +41,12 @@ export default function TeamForms({ onTeam }: { onTeam: () => void }) {
   };
 
   return (
-    <div style={{ maxWidth: "520px" }}>
-      <p style={{ color: "var(--fg-muted)", marginBottom: "12px" }}>
-        No estás en un equipo.
+    <>
+      <p data-part="text">
+        No estás en un equipo: crea uno o entra con el código de otro.
       </p>
       <form
-        className="card"
-        style={{ marginBottom: "12px" }}
+        className={styles.form}
         onSubmit={(e) => {
           e.preventDefault();
           void send(
@@ -55,27 +55,22 @@ export default function TeamForms({ onTeam }: { onTeam: () => void }) {
           );
         }}
       >
-        <label className="form-label" htmlFor="team-name">
-          Crear equipo
+        <label htmlFor="team-name" data-part="key">
+          nuevo
         </label>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <input
-            id="team-name"
-            className="form-input"
-            value={teamName}
-            onChange={(e) => setTeamName(e.target.value)}
-            placeholder="Nombre del equipo"
-            maxLength={32}
-            autoComplete="off"
-            required
-          />
-          <button className="btn btn-primary" disabled={sending}>
-            Crear
-          </button>
-        </div>
+        <input
+          id="team-name"
+          value={teamName}
+          onChange={(e) => setTeamName(e.target.value)}
+          placeholder="Nombre del equipo"
+          maxLength={32}
+          autoComplete="off"
+          required
+        />
+        <button disabled={sending}>Crear</button>
       </form>
       <form
-        className="card"
+        className={styles.form}
         onSubmit={(e) => {
           e.preventDefault();
           void send(
@@ -84,24 +79,19 @@ export default function TeamForms({ onTeam }: { onTeam: () => void }) {
           );
         }}
       >
-        <label className="form-label" htmlFor="team-code">
-          Unirse a un equipo
+        <label htmlFor="team-code" data-part="key">
+          código
         </label>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <input
-            id="team-code"
-            className="form-input"
-            value={teamCode}
-            onChange={(e) => setTeamCode(e.target.value)}
-            placeholder="Código de invitación"
-            autoComplete="off"
-            required
-          />
-          <button className="btn" disabled={sending}>
-            Unirse
-          </button>
-        </div>
+        <input
+          id="team-code"
+          value={teamCode}
+          onChange={(e) => setTeamCode(e.target.value)}
+          placeholder="Código de invitación"
+          autoComplete="off"
+          required
+        />
+        <button disabled={sending}>Unirse</button>
       </form>
-    </div>
+    </>
   );
 }

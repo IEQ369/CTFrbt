@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -32,21 +34,77 @@ import {
 } from "@/lib/terminal/admin-logo";
 import { useFolded } from "@/lib/terminal/useFolded";
 import { loadProfile, type Profile } from "@/lib/terminal/profile";
+import Sheet from "./Sheet";
 import TeamForms from "./TeamForms";
 import styles from "./ProfileView.module.css";
 
-export function ProfileView({
-  initial,
-  initialPath,
-  entrance,
-}: {
-  initial: Profile;
+interface Props {
   /** Outline of the player's logo. */
   initialPath: string;
   entrance: Entrance;
-}) {
+}
+
+export function ProfileView({
+  initial,
+  ...props
+}: Props & { initial: Profile }) {
   const { data: session } = useSession();
   const [profile, setProfile] = useState(initial);
+  const isAdmin = session?.user?.isAdmin === true;
+
+  const reload = useCallback(async () => {
+    try {
+      setProfile(await loadProfile(isAdmin));
+    } catch {
+      /* keep what is on screen */
+    }
+  }, [isAdmin]);
+
+  if (profile.team || profile.admin)
+    return (
+      <PlayerProfile
+        {...props}
+        profile={profile}
+        setProfile={setProfile}
+        reload={reload}
+      />
+    );
+  return (
+    <Sheet
+      title="perfil"
+      note={`@${session?.user?.alias}`}
+      color={visibleAccent(profile.logo.color)}
+      entrance={props.entrance}
+    >
+      {profile.individual ? (
+        <p>Tu cuenta no compite: no tiene puntos ni logo.</p>
+      ) : (
+        <TeamForms
+          onTeam={() => {
+            for (const url of ["teams", "leaderboard", "challenges"])
+              invalidateCache(`/api/${url}`);
+            props.entrance.played = false; // now there is a profile to show
+            announceLogo();
+            void reload();
+          }}
+        />
+      )}
+    </Sheet>
+  );
+}
+
+function PlayerProfile({
+  profile,
+  setProfile,
+  reload,
+  initialPath,
+  entrance,
+}: Props & {
+  profile: Profile;
+  setProfile: Dispatch<SetStateAction<Profile>>;
+  reload: () => Promise<void>;
+}) {
+  const { data: session } = useSession();
   const [path, setPath] = useState(initialPath);
   const [folded, fold] = useFolded(entrance);
   const [animated] = useState(() => !entrance.played && !prefersStill());
@@ -58,22 +116,13 @@ export function ProfileView({
   const rootRef = useRef<HTMLElement>(null);
 
   const { team, admin, logo: saved, individual, challenges } = profile;
-  const isAdmin = session?.user?.isAdmin === true;
   const icon = draft?.icon ?? saved.icon;
   const color =
     draft && COLOR_REGEX.test(draft.color) ? draft.color : saved.color;
   const accent = visibleAccent(color);
   const [entranceColor] = useState(accent);
 
-  const reload = useCallback(async () => {
-    try {
-      setProfile(await loadProfile(isAdmin));
-    } catch {
-      /* keep what is on screen */
-    }
-  }, [isAdmin]);
-
-  // `initial` is a copy from when it was opened: points change meanwhile.
+  // `profile` is a copy from when it was opened: points change meanwhile.
   useEffect(() => {
     if (!folded) void reload();
   }, [folded, reload]);
@@ -160,22 +209,6 @@ export function ProfileView({
       setSaving(false);
     }
   };
-
-  if (!team && !admin) {
-    return individual ? (
-      <p style={{ color: "var(--fg-muted)" }}>
-        Tu cuenta no compite: no tiene puntos ni logo.
-      </p>
-    ) : (
-      <TeamForms
-        onTeam={() => {
-          for (const url of ["teams", "leaderboard", "challenges"])
-            invalidateCache(`/api/${url}`);
-          void reload();
-        }}
-      />
-    );
-  }
 
   // For an admin, what someone has solved; for the rest, what is theirs.
   const isDone = (c: Profile["challenges"][number]) =>
