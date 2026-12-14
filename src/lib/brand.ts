@@ -6,9 +6,8 @@ export const HOST_NAME = "scesi";
 
 export const EVENT_NAME = "SCESINOEL";
 
-/** What it is for, in one sentence. */
-export const EVENT_ABOUT =
-  "Un CTF para juntar fondos y regalar juguetes a niños en Navidad.";
+/** What to do in it, for the home page. */
+export const EVENT_ABOUT = "Descifra, investiga, desarma. Encuentra la flag.";
 
 /** `EVENT_NAME` in block letters. Redraw it for another event. */
 export const EVENT_ART = `███████╗ ██████╗███████╗███████╗██╗███╗   ██╗ ██████╗ ███████╗██╗
