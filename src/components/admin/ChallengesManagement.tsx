@@ -63,11 +63,13 @@ export default function ChallengesManagement({
         </button>
       </div>
 
-      {/* Challenges table */}
-      <table className="table">
+      {/* Each column takes the room its words need. */}
+      <table className="table" style={{ tableLayout: "auto" }}>
         <thead>
           <tr>
-            <th {...getThProps("title")}>Title{getSortIndicator("title")}</th>
+            <th {...getThProps("title", { width: "26%" })}>
+              Title{getSortIndicator("title")}
+            </th>
             <th {...getThProps("category")}>
               Category{getSortIndicator("category")}
             </th>
@@ -84,7 +86,7 @@ export default function ChallengesManagement({
               Status{getSortIndicator("status")}
             </th>
             <th>Container</th>
-            <th style={{ textAlign: "right", width: "430px" }}>Actions</th>
+            <th style={{ textAlign: "right", width: "34%" }}>Actions</th>
           </tr>
         </thead>
         <tbody>
