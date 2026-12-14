@@ -98,6 +98,15 @@ It is drawn with symbols on a 2D canvas (`src/lib/logo`, `src/lib/intro`), with
 no 3D libraries. It does not play for people who ask their system for reduced
 motion, and if it cannot be drawn the platform opens as usual.
 
+## Seasonal themes
+
+`THEME=christmas` in the environment adds snow, a hat on the logo and its own
+entry. Without it, or with an unknown name, the platform keeps its usual look and
+does not download the decorations. Restart the app after changing it; there is no
+need to build again.
+
+Each theme lives in `src/themes/<name>` and is listed in `src/themes/index.ts`.
+
 ## Event pause
 
 Administrators can open **Admin → Game Configuration → Pausa del evento**, choose
