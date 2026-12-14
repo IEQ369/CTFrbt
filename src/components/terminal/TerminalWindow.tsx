@@ -10,7 +10,15 @@ import Sidebar from "../Sidebar";
 import StatusBar from "../StatusBar";
 import CRTSettings from "./CRTSettings";
 import GameTimer from "../admin/GameTimer";
+import { useIntroPhase, type IntroPhase } from "../Intro";
 import { setBackdropCovered } from "@/lib/backdrop";
+
+const INTRO_CLASS: Record<IntroPhase, string> = {
+  waiting: "window-waiting",
+  playing: "window-hidden",
+  opening: "window-opening",
+  done: "",
+};
 
 export default function TerminalWindow({
   children,
@@ -20,7 +28,8 @@ export default function TerminalWindow({
   session: Session | null;
 }) {
   const [isMinimized, setIsMinimized] = useState(false);
-  useEffect(() => setBackdropCovered(!isMinimized), [isMinimized]);
+  const phase = useIntroPhase();
+  useEffect(() => setBackdropCovered(!isMinimized), [isMinimized, phase]);
   const pathname = usePathname();
   const router = useRouter();
   const { data: liveSession } = useSession();
@@ -37,7 +46,7 @@ export default function TerminalWindow({
   return (
     <div className="app-shell">
       <div
-        className="terminal-window"
+        className={`terminal-window ${INTRO_CLASS[phase]}`}
         style={
           isMinimized
             ? {

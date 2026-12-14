@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Roboto_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import { cookies } from "next/headers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { INTRO_COOKIE } from "@/lib/intro/cookie";
 import Providers from "@/components/Providers";
 import TerminalWindow from "@/components/terminal/TerminalWindow";
+import Intro from "@/components/Intro";
 import ScesiLogo from "@/components/ScesiLogo";
 import { activeTheme } from "@/themes";
 import ThemeLayer from "@/themes/ThemeLayer";
@@ -33,6 +36,7 @@ export default async function RootLayout({
 }) {
   const session = await getServerSession(authOptions);
   const theme = activeTheme();
+  const firstVisit = !(await cookies()).has(INTRO_COOKIE);
 
   return (
     <html lang="en" data-theme={theme ?? undefined}>
@@ -40,7 +44,9 @@ export default async function RootLayout({
         <Providers session={session}>
           <ScesiLogo theme={theme} />
           {theme && <ThemeLayer theme={theme} />}
-          <TerminalWindow session={session}>{children}</TerminalWindow>
+          <Intro firstVisit={firstVisit}>
+            <TerminalWindow session={session}>{children}</TerminalWindow>
+          </Intro>
           <Toaster
             position="top-center"
             toastOptions={{
