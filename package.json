@@ -14,6 +14,7 @@
     "email:test": "node --env-file=.env --import tsx scripts/email-test.ts",
     "email:preview": "node --env-file=.env --import tsx scripts/email-preview.ts",
     "plazas:import": "node --env-file=.env --import tsx scripts/plazas-import.ts",
+    "plazas:assign": "node --env-file=.env --import tsx scripts/plazas-assign.ts",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",

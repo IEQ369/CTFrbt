@@ -63,6 +63,11 @@ interface Work {
 const sha256 = (data: Buffer) =>
   createHash("sha256").update(data).digest("hex");
 
+/** Where a stored seat file lives on disk. Never outside the plazas directory. */
+export function plazaFileOnDisk(relative: string): string {
+  return resolveInside(plazasDir(), relative);
+}
+
 function resolveInside(dir: string, relative: string): string {
   const full = path.resolve(dir, relative);
   if (!full.startsWith(dir + path.sep)) {
