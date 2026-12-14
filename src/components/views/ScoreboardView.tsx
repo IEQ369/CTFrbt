@@ -26,8 +26,11 @@ import {
 } from "@/lib/terminal/scoreboard";
 import { useFolded } from "@/lib/terminal/useFolded";
 import { Hat, Lights } from "@/themes/christmas/Lights";
+import ScoreChart from "./ScoreChart";
 import styles from "./ScoreboardView.module.css";
 
+// The three sizes fit beside the chart.
+const PLACE_SIZES = [132, 108, 92];
 const REFRESH_MS = 30_000;
 const CASCADE = 14; // rows that come in one by one; the rest, together
 
@@ -44,6 +47,7 @@ export function ScoreboardView({
 }) {
   const [board, setBoard] = useState(initial);
   const [folded, fold] = useFolded(entrance);
+  const [focused, setFocused] = useState<string | null>(null);
   const [animated] = useState(() => !entrance.played && !prefersStill());
   const rootRef = useRef<HTMLElement>(null);
 
@@ -80,6 +84,17 @@ export function ScoreboardView({
       root.querySelectorAll<HTMLElement>(`[data-part="${name}"]`);
     const show = createEntrance(entranceColor);
     show.framed(root, entrance, 70);
+    parts("lines").forEach((lines) =>
+      show.enter(
+        lines,
+        GROW_MS + 150,
+        { clipPath: "inset(-10px 100% -10px -20px)" },
+        1100,
+      ),
+    );
+    parts("end").forEach((end, i) =>
+      show.enter(end, GROW_MS + 950 + i * 40, {}),
+    );
     parts("bar").forEach((bar) => show.reveal(bar, GROW_MS + 80));
     parts("frame").forEach((frame, i) => {
       if (i > 0)
@@ -129,49 +144,54 @@ export function ScoreboardView({
 
         <Lights />
 
-        {podium.length > 0 ? (
-          <ol className={styles.podium}>
-            {podium.map((team) => (
-              <Place
-                key={team.id}
-                team={team}
-                mine={team.id === mine?.id}
-                animated={animated}
-              />
-            ))}
-          </ol>
-        ) : (
-          <p className={styles.note} data-part="row">
-            Nadie tiene puntos todavía: el primer puesto está libre.
-          </p>
-        )}
-
-        {rest.length > 0 && (
-          <ol className={styles.list} start={podium.length + 1}>
-            {rest.map((team) => (
-              <li
-                key={team.id}
-                className={styles.row}
-                style={accent(team)}
-                data-mine={team.id === mine?.id}
-                data-part="row"
-              >
-                <b>{team.rank}</b>
-                <TeamIcon name={team.icon} color="var(--c)" size={22} />
-                <span className={styles.alias}>{team.name}</span>
-                <span className={styles.meter} aria-hidden="true">
-                  <i
-                    style={{
-                      width: `${best > 0 ? (Math.max(0, team.score) / best) * 100 : 0}%`,
-                    }}
+        <div className={styles.content}>
+          <ScoreChart board={board} focused={focused} onFocus={setFocused} />
+          <div className={styles.side}>
+            {podium.length > 0 && (
+              <ol className={styles.podium}>
+                {podium.map((team, i) => (
+                  <Place
+                    key={team.id}
+                    team={team}
+                    size={PLACE_SIZES[i]}
+                    onFocus={setFocused}
+                    mine={team.id === mine?.id}
+                    animated={animated}
                   />
-                </span>
-                <small>{solves(team.solveCount)}</small>
-                <strong>{team.score}</strong>
-              </li>
-            ))}
-          </ol>
-        )}
+                ))}
+              </ol>
+            )}
+
+            {rest.length > 0 && (
+              <ol className={styles.list} start={podium.length + 1}>
+                {rest.map((team) => (
+                  <li
+                    key={team.id}
+                    className={styles.row}
+                    style={accent(team)}
+                    data-mine={team.id === mine?.id}
+                    data-part="row"
+                    onPointerEnter={() => setFocused(team.id)}
+                    onPointerLeave={() => setFocused(null)}
+                  >
+                    <b>{team.rank}</b>
+                    <TeamIcon name={team.icon} color="var(--c)" size={20} />
+                    <span className={styles.alias}>{team.name}</span>
+                    <span className={styles.meter} aria-hidden="true">
+                      <i
+                        style={{
+                          width: `${best > 0 ? (Math.max(0, team.score) / best) * 100 : 0}%`,
+                        }}
+                      />
+                    </span>
+                    <small>{solves(team.solveCount)}</small>
+                    <strong>{team.score}</strong>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
       </section>
     </div>
   );
@@ -180,10 +200,14 @@ export function ScoreboardView({
 /** One of the first three, with the logo drawn like in the profile. */
 function Place({
   team,
+  size,
   mine,
   animated,
+  onFocus,
 }: {
   team: Competitor;
+  size: number;
+  onFocus: (id: string | null) => void;
   mine: boolean;
   animated: boolean;
 }) {
@@ -206,16 +230,13 @@ function Place({
   return (
     <li
       className={`${effects.still} ${styles.place}`}
-      style={accent(team)}
+      style={{ ...accent(team), width: size }}
+      onPointerEnter={() => onFocus(team.id)}
+      onPointerLeave={() => onFocus(null)}
       data-rank={team.rank}
       data-mine={mine}
     >
-      <ArtFrame
-        path={path}
-        color={team.color}
-        size={team.rank === 1 ? 190 : 150}
-        delay={delay}
-      />
+      <ArtFrame path={path} color={team.color} size={size} delay={delay} />
       {team.rank === 1 && <Hat />}
       <div className={styles.name} data-part="name">
         <b>{team.rank}</b>

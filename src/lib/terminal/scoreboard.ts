@@ -1,3 +1,4 @@
+import type { ScoreChange } from "@/lib/art/race";
 import { fetchCached } from "./cache";
 
 export interface Competitor {
@@ -15,6 +16,10 @@ export interface Scoreboard {
   teams: Competitor[];
   currentUserTeam: Competitor | null;
   isFrozen: boolean | null;
+  /** By team: the first ones and one's own. */
+  history: Record<string, ScoreChange[]>;
+  /** Last moment of the table: now, the end or the freeze. */
+  until: number;
 }
 
 export const loadScoreboard = () =>
