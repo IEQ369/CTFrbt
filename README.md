@@ -67,6 +67,16 @@ Tests live in `tests/` (`unit/`, `integration/`, plus shared `helpers/` and
 `setup/`). The test database is disposable — the suite truncates every table
 between tests, so never point `DATABASE_URL` at real data.
 
+## Preparing an event
+
+1. Set the name of the event and its block letters in `src/lib/brand.ts`.
+2. For an individual competition run `pnpm event:mode individual` before the
+   event starts; without `individual` it only shows the current mode.
+3. Set the schedule and the flag prefix in **Admin → Game Configuration**.
+4. Import the challenges made by the generator, if any:
+   [docs/deployment.md](./docs/deployment.md#importing-generator-seats).
+5. Go through the [post-deploy checklist](./docs/deployment.md#post-deploy-checklist).
+
 ## Dynamic challenges
 
 Dynamic challenges ship a Docker image; each team gets a private container
@@ -229,3 +239,7 @@ refreshes stay silent and retain the last known state if the connection fails.
 ## License
 
 See [LICENSE](./LICENSE).
+
+The drawings of challenges, teams and profiles come from
+[game-icons.net](https://game-icons.net/), under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), through `react-icons`.
