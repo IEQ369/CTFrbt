@@ -81,10 +81,16 @@ CI/CD via GitHub Actions (Docker Hub → SSH → Docker Swarm on the server),
 environments per branch, orchestrator setup, env vars and the pre-event
 checklist: [docs/deployment.md](./docs/deployment.md).
 
+## Interface language
+
+The interface is in Spanish. The server keeps answering in English, and
+`src/lib/server-messages.ts` translates what people see: add each new message
+there. A test fails if a route used by participants has one missing.
+
 ## Event pause
 
-Administrators can open **Admin → Game Configuration → Event pause**, choose
-1–1440 minutes and select **Pause event**. **Resume event** ends the break early.
+Administrators can open **Admin → Game Configuration → Pausa del evento**, choose
+1–1440 minutes and select **Pausar evento**. **Reanudar evento** ends the break early.
 The event must already be active. The deadline is capped at the competition end;
 pausing never extends the schedule. Saving schedule settings preserves the pause.
 
@@ -97,7 +103,7 @@ Authentication remains available. Rejected submissions are not queued.
 In this fork, participant instance status, start and stop requests are also
 blocked during the pause; administrators retain instance read access and Fleet
 controls. By default, existing containers keep running. To suspend them too,
-select **Also suspend participant instances** before pausing. This is optional:
+select **Suspender también las instancias de los participantes** before pausing. This is optional:
 the event pause does not depend on Docker when the option is off.
 
 The independent instance controller freezes managed participant containers using
@@ -193,10 +199,10 @@ pnpm exec vitest run --project integration tests/integration/event-pause.test.ts
 Pause controls also support **+5 / −5 minutes** while paused. Adjustments apply
 atomically to the existing resume deadline, including concurrent admin actions;
 they never change the competition end time. Shortening cannot end the pause:
-use **Resume event** when five minutes or less remain. Extensions are capped at
+use **Reanudar evento** when five minutes or less remain. Extensions are capped at
 the event end and 24 hours from the current server time.
 
-On the participant pause screen, **Check status** shows a pending indicator and
+On the participant pause screen, **Comprobar estado** shows a pending indicator and
 reports whether the event remains paused or the request failed. Background
 refreshes stay silent and retain the last known state if the connection fails.
 
