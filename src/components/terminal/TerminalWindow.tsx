@@ -10,6 +10,7 @@ import Sidebar from "../Sidebar";
 import StatusBar from "../StatusBar";
 import CRTSettings from "./CRTSettings";
 import GameTimer from "../admin/GameTimer";
+import { HOST_NAME } from "@/lib/brand";
 
 export default function TerminalWindow({
   children,
@@ -79,7 +80,7 @@ export default function TerminalWindow({
           </div>
 
           <span className="title-text">
-            {`${session?.user?.alias || "guest"}@ctfrbt: ~`}
+            {`${session?.user?.alias || "guest"}@${HOST_NAME}: ~`}
           </span>
 
           <div className="title-actions">

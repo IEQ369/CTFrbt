@@ -1,6 +1,7 @@
 "use client";
 
 import GameTimer from "./admin/GameTimer";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 export default function StatusBar() {
   return (
@@ -17,7 +18,7 @@ export default function StatusBar() {
       </div>
 
       <div className="status-item">
-        <span>CTFrbt v1.0.4</span>
+        <span>{PLATFORM_NAME}</span>
       </div>
     </footer>
   );

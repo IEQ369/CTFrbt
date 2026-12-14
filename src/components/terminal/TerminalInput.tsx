@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { HOST_NAME } from "@/lib/brand";
 import { useTerminal } from "@/lib/terminal/TerminalContext";
 import { useSession } from "next-auth/react";
 
@@ -69,7 +70,7 @@ export default function TerminalInput() {
         const nextIndex = historyIndex + 1;
         if (nextIndex < cmdHistory.length) {
           setHistoryIndex(nextIndex);
-          // Commands format is: "user@ctfrbt:cwd$ command"
+          // Commands format is: "user@host:cwd$ command"
           // We need to extract just the command.
           const raw = cmdHistory[cmdHistory.length - 1 - nextIndex]
             .content as string;
@@ -97,7 +98,7 @@ export default function TerminalInput() {
   const isPassword = state.inputMode === "password";
   const userPrefix =
     state.promptPrefix ||
-    `${session?.user?.alias || "guest"}@ctfrbt:${state.cwd}$ `;
+    `${session?.user?.alias || "guest"}@${HOST_NAME}:${state.cwd}$ `;
 
   return (
     <div

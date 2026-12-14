@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { EVENT_ART, PLATFORM_NAME } from "@/lib/brand";
 
 export default async function Home() {
   const session = await getServerSession(authOptions);
@@ -24,7 +25,7 @@ export default async function Home() {
           letterSpacing: "1px",
         }}
       >
-        Bienvenido a CTFrbt
+        Bienvenido a {PLATFORM_NAME}
       </h1>
 
       <p
@@ -72,17 +73,12 @@ export default async function Home() {
       >
         <pre
           style={{
-            fontSize: "clamp(12px, 2.2vw, 24px)",
+            fontSize: "clamp(6px, 1.5vw, 18px)",
             color: "var(--fg-dim)",
             lineHeight: 1.5,
           }}
         >
-          {`  ██████╗████████╗███████╗██████╗ ██████╗ ████████╗
- ██╔════╝╚══██╔══╝██╔════╝██╔══██╗██╔══██╗╚══██╔══╝
- ██║        ██║   █████╗  ██████╔╝██████╔╝   ██║   
- ██║        ██║   ██╔══╝  ██╔══██╗██╔══██╗   ██║   
- ╚██████╗   ██║   ██║     ██║  ██║██████╔╝   ██║   
-  ╚═════╝   ╚═╝   ╚═╝     ╚═╝  ╚═╝╚═════╝    ╚═╝`}
+          {EVENT_ART}
         </pre>
       </div>
     </div>

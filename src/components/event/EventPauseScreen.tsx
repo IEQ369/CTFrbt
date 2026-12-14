@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import { PLATFORM_NAME } from "@/lib/brand";
 import { useEventState } from "./EventState";
 import styles from "./EventPause.module.css";
 
@@ -75,7 +76,7 @@ export default function EventPauseScreen() {
   return (
     <div className={styles.screen}>
       <div className={styles.panel}>
-        <p className={styles.label}>CTFrbt / EVENT STATUS</p>
+        <p className={styles.label}>{PLATFORM_NAME} / EVENT STATUS</p>
         {ready && (
           <pre className={styles.tree} aria-hidden="true">
             {"   *\n  /\\\n /__\\\n/____\\\n  ||"}

@@ -3,6 +3,7 @@ import { Roboto_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { PLATFORM_NAME } from "@/lib/brand";
 import Providers from "@/components/Providers";
 import TerminalWindow from "@/components/terminal/TerminalWindow";
 import Background3D from "@/components/Background3D";
@@ -22,7 +23,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "CTFrbt",
+  title: PLATFORM_NAME,
   description: "Capture The Flag Platform",
 };
 
