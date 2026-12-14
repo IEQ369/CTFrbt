@@ -354,7 +354,7 @@ export default function ChallengeModal({
                         onChange={(e) => set({ category: e.target.value })}
                       >
                         <option value="" disabled>
-                          Elige una categoría
+                          Elige una
                         </option>
                         {categoryOptions.map((name) => (
                           <option key={name} value={name}>
