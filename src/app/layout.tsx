@@ -40,7 +40,7 @@ export default async function RootLayout({
   const firstVisit = !(await cookies()).has(INTRO_COOKIE);
 
   return (
-    <html lang="en" data-theme={theme ?? undefined}>
+    <html lang="es" data-theme={theme ?? undefined}>
       <body className={`${robotoMono.variable} ${inter.variable}`}>
         <Providers session={session}>
           <ScesiLogo theme={theme} />
