@@ -14,8 +14,6 @@ import {
   mockSession,
 } from "../helpers/factories";
 
-const req = () => new Request("http://localhost/api/admin/fleet");
-
 /** Stub the orchestrator's GET /instances with the given containers. */
 function mockOrchestrator(list: Array<{ name: string; state: string }>) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input: unknown) => {
@@ -48,13 +46,13 @@ describe("admin fleet (story #8)", () => {
 
   it("rejects requests without a session", async () => {
     mockNoSession();
-    expect((await GET(req())).status).toBe(403);
+    expect((await GET()).status).toBe(403);
   });
 
   it("rejects non-admin users", async () => {
     const { user } = await createUserWithTeam();
     mockSession({ id: user.id, teamId: user.teamId });
-    expect((await GET(req())).status).toBe(403);
+    expect((await GET()).status).toBe(403);
   });
 
   it("lists instances enriched with challenge/team data and live container state", async () => {
@@ -86,7 +84,7 @@ describe("admin fleet (story #8)", () => {
     mockOrchestrator([{ name: "ctfrbt-a", state: "RUNNING" }]);
     mockSession({ id: admin.id, isAdmin: true });
 
-    const res = await GET(req());
+    const res = await GET();
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       instances: Array<Record<string, unknown>>;
@@ -129,7 +127,7 @@ describe("admin fleet (story #8)", () => {
     mockOrchestrator([]);
     mockSession({ id: admin.id, isAdmin: true });
 
-    const res = await GET(req());
+    const res = await GET();
     const body = (await res.json()) as {
       instances: Array<Record<string, unknown>>;
     };
@@ -153,7 +151,7 @@ describe("admin fleet (story #8)", () => {
     mockOrchestratorDown();
     mockSession({ id: admin.id, isAdmin: true });
 
-    const res = await GET(req());
+    const res = await GET();
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       instances: Array<Record<string, unknown>>;
