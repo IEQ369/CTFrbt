@@ -30,6 +30,7 @@ import {
 import { useFolded } from "@/lib/terminal/useFolded";
 import ArtFrame from "@/components/ui/ArtFrame";
 import effects from "@/components/ui/effects.module.css";
+import ChallengeText from "./ChallengeText";
 import styles from "./ChallengeView.module.css";
 import { FiDownload, FiLock, FiCheck, FiPlay, FiSquare } from "react-icons/fi";
 
@@ -702,7 +703,7 @@ export default function ChallengeView({
               data-all={readAll}
               data-long={isLong}
             >
-              {challenge.description}
+              <ChallengeText text={challenge.description} />
             </div>
             {isLong && (
               <button

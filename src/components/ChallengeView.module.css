@@ -126,6 +126,30 @@
   overflow: hidden;
   white-space: pre-wrap;
 }
+.text p,
+.text pre,
+.text blockquote {
+  margin: 0 0 0.6em;
+}
+.text > :last-child {
+  margin-bottom: 0;
+}
+.text code {
+  padding: 0 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--c);
+}
+.text pre {
+  padding: 6px 10px;
+  overflow-x: auto;
+  background: rgba(255, 255, 255, 0.05);
+  white-space: pre;
+}
+.text blockquote {
+  padding-left: 10px;
+  border-left: 2px solid var(--c);
+  color: var(--fg-muted);
+}
 .text[data-long="true"][data-all="false"] {
   mask-image: linear-gradient(#000 75%, transparent);
 }
