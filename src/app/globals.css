@@ -825,6 +825,16 @@ body::after {
   justify-content: flex-end;
 }
 
+/* Barely there: whoever looks for it finds it. */
+.status-sign {
+  opacity: 0.3;
+  letter-spacing: 1px;
+  transition: opacity 0.3s;
+}
+.status-sign:hover {
+  opacity: 0.8;
+}
+
 .status-dot {
   width: 6px;
   height: 6px;

@@ -77,8 +77,6 @@ const initialState: TerminalState = {
             </p>
           </div>
           <div style={{ color: "var(--fg)", marginTop: "16px" }}>
-            STEVENOS v1.0.4 initialized.
-            <br />
             Escribe &apos;help&apos; para ver los comandos disponibles.
           </div>
         </div>
