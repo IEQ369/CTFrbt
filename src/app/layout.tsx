@@ -26,10 +26,14 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
-export const metadata: Metadata = {
-  title: PLATFORM_NAME,
-  description: "Capture The Flag Platform",
-};
+// Read per request, like the theme itself: THEME is set at run time.
+export function generateMetadata(): Metadata {
+  return {
+    title: PLATFORM_NAME,
+    description: "Capture The Flag Platform",
+    icons: activeTheme() ? "/icons/tree.svg" : "/icons/flag.svg",
+  };
+}
 
 export default async function RootLayout({
   children,
