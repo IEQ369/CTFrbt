@@ -11,10 +11,7 @@ export default function StatusBar() {
       </div>
 
       <div className="status-item">
-        <span style={{ color: "var(--fg-dim)" }}>
-          Developed by{" "}
-          <strong style={{ color: "var(--fg-muted)" }}>Stevenjoelrs</strong>
-        </span>
+        <span className="status-sign">chappy</span>
       </div>
 
       <div className="status-item">
