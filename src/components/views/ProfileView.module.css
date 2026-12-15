@@ -98,7 +98,8 @@
 .panel b {
   font-size: 18px;
 }
-.panel:hover {
+.panel:hover,
+.panel[data-lit] {
   background: #2f2f35;
 }
 .customize {
@@ -112,7 +113,8 @@
 .customize b {
   font-size: 18px;
 }
-.customize:hover {
+.customize:hover,
+.customize[data-lit] {
   background: #e9e9e9;
 }
 

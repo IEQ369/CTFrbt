@@ -16,6 +16,7 @@ import toast from "react-hot-toast";
 import TeamIconSelector from "@/components/admin/TeamIconSelector";
 import ArtFrame from "@/components/ui/ArtFrame";
 import effects from "@/components/ui/effects.module.css";
+import { hintAll } from "@/components/ui/hint";
 import { PALETTE } from "@/lib/art/challenge-look";
 import { COLOR_REGEX, loadIconPath, visibleAccent } from "@/lib/art/gi-icons";
 import { serverMessage } from "@/lib/server-messages";
@@ -114,6 +115,8 @@ function PlayerProfile({
   const [draft, setDraft] = useState<Logo | null>(null);
   const [saving, setSaving] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const opening = useRef(true);
 
   const { team, admin, logo: saved, individual, challenges } = profile;
   const icon = draft?.icon ?? saved.icon;
@@ -161,6 +164,25 @@ function PlayerProfile({
     parts("pane").forEach((pane) => show.enter(pane, GROW_MS + 500, {}));
     return show.cancel;
   }, [animated, entrance, entranceColor]);
+
+  // Each time it is opened, its buttons blink after the entrance; not when
+  // coming back to the console, where it is already on screen.
+  useEffect(() => {
+    const first = opening.current;
+    opening.current = false;
+    if (folded || (first && !animated)) return;
+    return hintAll(rootRef.current, first ? 1000 : 200);
+  }, [folded, animated]);
+
+  // The picker opens below: bring all of it into view.
+  const customizing = draft !== null;
+  useEffect(() => {
+    if (!customizing) return;
+    paneRef.current?.scrollIntoView({
+      behavior: prefersStill() ? "auto" : "smooth",
+      block: "nearest",
+    });
+  }, [customizing]);
 
   const save = async () => {
     if (!draft) return;
@@ -283,6 +305,7 @@ function PlayerProfile({
                 href="/admin"
                 className={`${styles.stat} ${styles.panel}`}
                 data-part="stat"
+                data-hint
               >
                 <b>panel</b>
                 <small>administrar el evento</small>
@@ -299,6 +322,7 @@ function PlayerProfile({
               <button
                 className={`${styles.stat} ${styles.customize}`}
                 data-part="stat"
+                data-hint
                 aria-expanded={draft !== null}
                 onClick={() => setDraft(draft ? null : saved)}
               >
@@ -333,7 +357,7 @@ function PlayerProfile({
         )}
 
         {draft && (
-          <div className={styles.pane}>
+          <div className={styles.pane} ref={paneRef}>
             <div className={styles.palette}>
               {PALETTE.map((ready) => (
                 <button

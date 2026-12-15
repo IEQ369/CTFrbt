@@ -3,9 +3,9 @@
 import { useEventState } from "../event/EventState";
 import EventPauseScreen from "../event/EventPauseScreen";
 import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { FiMaximize2, FiMinus, FiSidebar } from "react-icons/fi";
+import { FiBell, FiMaximize2, FiMinus, FiSidebar } from "react-icons/fi";
 import type { Session } from "next-auth";
 import Sidebar from "../Sidebar";
 import StatusBar from "../StatusBar";
@@ -16,6 +16,7 @@ import { setBackdropCovered } from "@/lib/backdrop";
 import type { ThemeName } from "@/themes";
 import { HOST_NAME } from "@/lib/brand";
 import { useRunCommand } from "@/lib/terminal/useRunCommand";
+import { hintAll } from "../ui/hint";
 
 const INTRO_CLASS: Record<IntroPhase, string> = {
   waiting: "window-waiting",
@@ -51,6 +52,19 @@ export default function TerminalWindow({
 
   const open = !blocked && Boolean(liveSession?.user);
   const run = useRunCommand();
+  const actionsRef = useRef<HTMLDivElement>(null);
+
+  // Once per visit, when the window opens, so people see where these are.
+  useEffect(() => {
+    if (!open || phase !== "done") return;
+    try {
+      if (sessionStorage.getItem("hintTitleBar")) return;
+      sessionStorage.setItem("hintTitleBar", "1");
+    } catch {
+      /* blinks every time if the browser does not let us remember */
+    }
+    return hintAll(actionsRef.current, 400);
+  }, [open, phase]);
 
   const toggleList = () => setListOpen(!(listOpen ?? !isNarrow()));
 
@@ -85,16 +99,18 @@ export default function TerminalWindow({
             {`${session?.user?.alias || "guest"}@${HOST_NAME}: ~`}
           </button>
 
-          <div className="title-actions">
+          <div className="title-actions" ref={actionsRef}>
             <GameTimer variant="titlebar" session={session} />
             {open && (
               <button
                 className="title-action-btn"
+                data-hint
                 onClick={(e) => {
                   setIsMinimized(false);
                   run("anuncios", e.currentTarget);
                 }}
               >
+                <FiBell size={11} aria-hidden="true" />
                 Anuncios
               </button>
             )}

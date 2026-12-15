@@ -610,9 +610,12 @@ body::after {
 }
 
 .title-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background: transparent;
   border: 1px solid var(--border);
-  color: var(--fg-muted);
+  color: var(--fg);
   padding: 3px 10px;
   font-size: 11px;
   font-family: var(--font-mono);
@@ -621,7 +624,14 @@ body::after {
   border-radius: 0;
 }
 
-.title-action-btn:hover {
+/* The page arrows of the logo picker light up like the other buttons. */
+.icon-pager:not(:disabled):hover,
+.icon-pager[data-lit] {
+  box-shadow: 0 0 8px var(--fg);
+}
+
+.title-action-btn:hover,
+.title-action-btn[data-lit] {
   border-color: var(--fg);
   color: var(--fg);
 }
@@ -900,7 +910,8 @@ body::after {
   color: var(--fg-dim);
 }
 
-.form-input:focus {
+.form-input:focus,
+.form-input[data-lit] {
   outline: none;
   border-color: var(--fg);
 }

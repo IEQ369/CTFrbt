@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { FiSettings } from "react-icons/fi";
 import toast from "react-hot-toast";
 import { NO_MOTION, replayIntro } from "@/lib/intro/replay";
 
@@ -86,9 +87,11 @@ export default function CRTSettings() {
     <div className="crt-settings" style={{ position: "relative" }}>
       <button
         className="title-action-btn"
+        data-hint
         onClick={() => setIsOpen(!isOpen)}
         style={isOpen ? { borderColor: "var(--fg)", color: "var(--fg)" } : {}}
       >
+        <FiSettings size={11} aria-hidden="true" />
         Settings
       </button>
 
