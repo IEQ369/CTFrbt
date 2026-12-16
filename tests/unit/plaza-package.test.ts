@@ -121,6 +121,35 @@ describe("readPlazaPackage", () => {
     expect(readPlazaPackage(zip(pkg)).challenges[0].points).toBe(100);
   });
 
+  it("reads the hints and names the category like the platform", () => {
+    const pkg = fixture();
+    pkg.manifest.retos[0].categoria = "cryptography";
+    pkg.manifest.retos[0].pistas = [
+      { cost: 0, text: " Mira los metadatos. " },
+      { cost: 20, text: "Fíjate en el autor." },
+    ];
+    const [first, second] = readPlazaPackage(zip(pkg)).challenges;
+    expect(first.category).toBe("crypto");
+    expect(first.hints).toEqual([
+      { content: "Mira los metadatos.", cost: 0 },
+      { content: "Fíjate en el autor.", cost: 20 },
+    ]);
+    expect(second).toMatchObject({ category: "web", hints: [] });
+  });
+
+  it.each([
+    ["no son una lista", "Mira los metadatos."],
+    ["no tiene texto", [{ cost: 0, text: " " }]],
+    ["no tiene texto", [null]],
+    ["costo válido", [{ cost: -5, text: "Mira" }]],
+    ["costo válido", [{ cost: 1.5, text: "Mira" }]],
+    ["costo válido", [{ cost: "5", text: "Mira" }]],
+  ])("rejects hints that are wrong: %s", (reason, pistas) => {
+    const pkg = fixture();
+    pkg.manifest.retos[0].pistas = pistas;
+    rejects(pkg, reason);
+  });
+
   it("rejects something that is not a zip", () => {
     rejects(Buffer.from("no soy un zip"), "no es un ZIP legible");
   });

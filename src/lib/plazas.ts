@@ -34,6 +34,8 @@ export interface ImportPlan {
   newChallenges: string[];
   /** Challenges imported before: their text is left as it is. */
   keptChallenges: string[];
+  /** Hints of the new challenges. */
+  newHints: number;
   newPlazas: number;
   keptPlazas: number;
   newFlags: number;
@@ -167,15 +169,15 @@ async function inspect(tx: Tx, pkg: PlazaPackage, dir: string): Promise<Work> {
     filesOf.get(key)!.set(row.name, row);
   }
 
+  const newChallenges = pkg.challenges.filter((c) => !dbId.has(c.id));
   const work: Work = {
     plan: {
       blockers,
-      newChallenges: pkg.challenges
-        .filter((c) => !dbId.has(c.id))
-        .map((c) => c.id),
+      newChallenges: newChallenges.map((c) => c.id),
       keptChallenges: pkg.challenges
         .filter((c) => dbId.has(c.id))
         .map((c) => c.id),
+      newHints: newChallenges.reduce((sum, c) => sum + c.hints.length, 0),
       newPlazas: pkg.plazas.filter((p) => !knownPlazas.has(p)).length,
       keptPlazas: knownPlazas.size,
       newFlags: 0,
@@ -184,7 +186,7 @@ async function inspect(tx: Tx, pkg: PlazaPackage, dir: string): Promise<Work> {
       keptFiles: 0,
       repairedFiles: 0,
     },
-    challenges: pkg.challenges.filter((c) => !dbId.has(c.id)),
+    challenges: newChallenges,
     plazas: pkg.plazas.filter((p) => !knownPlazas.has(p)),
     flags: [],
     rows: [],
@@ -298,6 +300,7 @@ export async function applyImport(pkg: PlazaPackage): Promise<ImportPlan> {
               points: challenge.points,
               dynamicFlags: true,
               isActive: false,
+              hints: { create: challenge.hints },
             },
             select: { id: true },
           });

@@ -26,6 +26,7 @@ function show(plan: ImportPlan) {
     console.log(
       `  - Retos nuevos, ocultos hasta que los actives: ${plan.newChallenges.join(", ")}`,
     );
+    console.log(`  - Pistas de esos retos: ${plan.newHints}`);
   }
   if (plan.keptChallenges.length > 0) {
     console.log(
