@@ -37,6 +37,8 @@ async function fixture(enabled = true) {
       containerId: "ctfrbt-test",
       flag: "flag{unchanged}",
       accessUrl: "http://localhost:23456/",
+      // Pin to the test timeline so TTL compensation derives from `base`.
+      createdAt: new Date(base.getTime() - 60_000),
       expiresAt: new Date(base.getTime() + 30_000),
     },
   });

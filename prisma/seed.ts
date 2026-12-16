@@ -32,6 +32,7 @@ async function main() {
       name: "Administrator",
       password: adminPassword,
       isAdmin: true,
+      participationMode: "VIRTUAL",
     },
   });
   console.log(`  ✓ Admin user: @${admin.alias}`);
@@ -42,19 +43,34 @@ async function main() {
   const user1 = await prisma.user.upsert({
     where: { alias: "alice" },
     update: {},
-    create: { alias: "alice", name: "Alice", password: userPassword },
+    create: {
+      alias: "alice",
+      name: "Alice",
+      password: userPassword,
+      participationMode: "IN_PERSON",
+    },
   });
 
   const user2 = await prisma.user.upsert({
     where: { alias: "bob" },
     update: {},
-    create: { alias: "bob", name: "Bob", password: userPassword },
+    create: {
+      alias: "bob",
+      name: "Bob",
+      password: userPassword,
+      participationMode: "VIRTUAL",
+    },
   });
 
   const user3 = await prisma.user.upsert({
     where: { alias: "charlie" },
     update: {},
-    create: { alias: "charlie", name: "Charlie", password: userPassword },
+    create: {
+      alias: "charlie",
+      name: "Charlie",
+      password: userPassword,
+      participationMode: "IN_PERSON",
+    },
   });
 
   console.log(

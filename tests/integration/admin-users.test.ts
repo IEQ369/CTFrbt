@@ -41,6 +41,22 @@ describe("admin users", () => {
     expect(match._count?.submissions).toBe(0);
   });
 
+  it("GET lists users with their participation mode", async () => {
+    const admin = await createAdminUser();
+    mockSession(admin);
+
+    const { user } = await createUserWithTeam({
+      participationMode: "IN_PERSON",
+    });
+
+    const res = await GET();
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    const match = body.users.find((u: { id: string }) => u.id === user.id);
+    expect(match.participationMode).toBe("IN_PERSON");
+  });
+
   it("PATCH updates the display name", async () => {
     const admin = await createAdminUser();
     const target = await createUser();
@@ -163,6 +179,36 @@ describe("admin users", () => {
     expect(res.status).toBe(400);
   });
 
+  it("PATCH updates the participation mode", async () => {
+    const admin = await createAdminUser();
+    const user = await createUser();
+    mockSession(admin);
+
+    const res = await PATCH(
+      json({ participationMode: "IN_PERSON" }),
+      params(user.id),
+    );
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.user.participationMode).toBe("IN_PERSON");
+
+    const updated = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(updated?.participationMode).toBe("IN_PERSON");
+  });
+
+  it("PATCH rejects an unknown participation mode", async () => {
+    const admin = await createAdminUser();
+    const user = await createUser();
+    mockSession(admin);
+
+    const res = await PATCH(
+      json({ participationMode: "HYBRID" }),
+      params(user.id),
+    );
+    expect(res.status).toBe(400);
+  });
+
   it("DELETE removes a user without history", async () => {
     const admin = await createAdminUser();
     const user = await createUser();
@@ -278,5 +324,31 @@ describe("admin users POST", () => {
 
     const res = await POST(json({ ...creds, teamId: "nope" }));
     expect(res.status).toBe(404);
+  });
+
+  it("POST creates a user with the chosen participation mode", async () => {
+    const admin = await createAdminUser();
+    mockSession(admin);
+
+    const res = await POST(json({ ...creds, participationMode: "IN_PERSON" }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).user.participationMode).toBe("IN_PERSON");
+  });
+
+  it("POST defaults the participation mode to VIRTUAL", async () => {
+    const admin = await createAdminUser();
+    mockSession(admin);
+
+    const res = await POST(json({ ...creds }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).user.participationMode).toBe("VIRTUAL");
+  });
+
+  it("POST rejects an unknown participation mode", async () => {
+    const admin = await createAdminUser();
+    mockSession(admin);
+
+    const res = await POST(json({ ...creds, participationMode: "HYBRID" }));
+    expect(res.status).toBe(400);
   });
 });

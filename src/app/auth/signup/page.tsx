@@ -12,6 +12,9 @@ export default function SignUp() {
   const router = useRouter();
   const [alias, setAlias] = useState("");
   const [name, setName] = useState("");
+  const [participationMode, setParticipationMode] = useState<
+    "IN_PERSON" | "VIRTUAL" | ""
+  >("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -51,6 +54,11 @@ export default function SignUp() {
         return;
       }
 
+      if (!participationMode) {
+        toast.error("Elige una modalidad de participación");
+        return;
+      }
+
       const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
       if (siteKey && !recaptchaToken) {
         toast.error("Completa la verificación de seguridad");
@@ -64,7 +72,13 @@ export default function SignUp() {
         const res = await fetch("/api/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ alias, name, password, recaptchaToken }),
+          body: JSON.stringify({
+            alias,
+            name,
+            password,
+            participationMode,
+            recaptchaToken,
+          }),
         });
 
         const data = await res.json();
@@ -91,6 +105,7 @@ export default function SignUp() {
     [
       alias,
       name,
+      participationMode,
       password,
       confirmPassword,
       recaptchaToken,
@@ -184,6 +199,73 @@ export default function SignUp() {
             required
             maxLength={48}
           />
+        </div>
+
+        <div style={{ marginBottom: "20px" }}>
+          <span
+            style={{
+              display: "block",
+              fontSize: "12px",
+              color: "var(--fg-muted)",
+              marginBottom: "6px",
+              textTransform: "uppercase",
+              letterSpacing: "1px",
+            }}
+          >
+            Modalidad de participación
+          </span>
+          <div style={{ display: "flex", gap: "16px" }}>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                fontSize: "13px",
+                color: "var(--fg)",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="radio"
+                name="signup-mode"
+                value="IN_PERSON"
+                checked={participationMode === "IN_PERSON"}
+                onChange={() => setParticipationMode("IN_PERSON")}
+                required
+              />
+              Presencial
+            </label>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                fontSize: "13px",
+                color: "var(--fg)",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="radio"
+                name="signup-mode"
+                value="VIRTUAL"
+                checked={participationMode === "VIRTUAL"}
+                onChange={() => setParticipationMode("VIRTUAL")}
+                required
+              />
+              Virtual
+            </label>
+          </div>
+          <span
+            style={{
+              fontSize: "11px",
+              color: "var(--fg-dim)",
+              marginTop: "4px",
+              display: "block",
+            }}
+          >
+            ¿Juegas en el lugar del evento o en línea?
+          </span>
         </div>
 
         <div style={{ marginBottom: "20px" }}>

@@ -102,8 +102,22 @@ Everything the app needs (see `.env.example` and `.env.prod`):
 
 1. **Migrations** run automatically on container start
    (`prisma migrate deploy` in the app CMD) — nothing to do.
-2. **Seed** (idempotent; run from a machine that has the source, never from
-   the container — the runner image ships no `src/`):
+2. **Event mode**: the platform starts in teams mode. For an individual
+   event switch it on the empty database, before anyone signs up, and type
+   `individual` when it asks:
+
+   ```bash
+   podman compose -f docker-compose.prod.yml exec -u nextjs app tsx scripts/event-mode.ts individual
+   podman compose -f docker-compose.prod.yml exec -u nextjs app tsx scripts/event-mode.ts
+   ```
+
+   The second one has to answer `Modo actual: individual`. It refuses if the
+   event already started, if there are scores or if a team has several people.
+
+3. **Seed**, only for a teams event or a test server. **Never seed an
+   individual event**: the sample accounts share a team, and the change of
+   mode is refused while it exists. Idempotent; run it from a machine that
+   has the source, never from the container:
 
    ```bash
    DATABASE_URL="postgresql://<user>:<pass>@<db-host>:5432/<db>" pnpm db:seed
@@ -112,16 +126,16 @@ Everything the app needs (see `.env.example` and `.env.prod`):
    Creates `admin/admin123` plus the dev teams — change the admin password
    before the event.
 
-3. **Edge forwarding**: open the app port **and** the **20000–60000** range
+4. **Edge forwarding**: open the app port **and** the **20000–60000** range
    on the public edge toward the VM. Players' instances are unreachable
    without the range.
-4. **Game window**: set start/end in **Admin → Game Configuration**.
+5. **Game window**: set start/end in **Admin → Game Configuration**.
    Players cannot start instances after the CTF has ended (the sweep keeps
    the host clean).
-5. **Dynamic challenges**: author per
+6. **Dynamic challenges**: author per
    [dynamic-challenges.md](./dynamic-challenges.md), then verify with
    _Instancia de prueba_.
-6. **Smoke test**: register a test team, start an instance, connect
+7. **Smoke test**: register a test account, start an instance, connect
    `http://<GATEWAY_HOST>:<port>`, submit its flag.
 
 ## Importing generator seats
