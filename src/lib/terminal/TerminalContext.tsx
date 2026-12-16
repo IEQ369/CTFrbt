@@ -67,7 +67,7 @@ const initialState: TerminalState = {
                 color: "var(--fg)",
               }}
             >
-              Welcome to CTFrbt
+              Bienvenido a CTFrbt
             </h1>
             <p
               style={{
@@ -77,15 +77,14 @@ const initialState: TerminalState = {
                 margin: 0,
               }}
             >
-              A retro terminal-themed Capture The Flag platform. Navigate
-              challenges using terminal commands, submit flags, and climb the
-              scoreboard.
+              Plataforma Capture The Flag con estética de terminal. Explora los
+              retos con comandos, envía flags y sube en la clasificación.
             </p>
           </div>
           <div style={{ color: "var(--fg)", marginTop: "16px" }}>
             CTFrbt STEVENOS v1.0.4 initialized.
             <br />
-            Type &apos;help&apos; to see available commands.
+            Escribe &apos;help&apos; para ver los comandos disponibles.
           </div>
         </div>
       ),
@@ -172,7 +171,7 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
       // be taken as the answer (it could end up as a new password).
       if (hasActivePrompt()) {
         clearTerminalPrompt(ctx);
-        appendOutput("Prompt cancelled.", "system");
+        appendOutput("Solicitud cancelada.", "system");
       }
 
       // Echo command back to terminal

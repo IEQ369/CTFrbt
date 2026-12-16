@@ -134,7 +134,7 @@ Everything the app needs (see `.env.example` and `.env.prod`):
    the host clean).
 6. **Dynamic challenges**: author per
    [dynamic-challenges.md](./dynamic-challenges.md), then verify with
-   _Start test instance_.
+   _Instancia de prueba_.
 7. **Smoke test**: register a test account, start an instance, connect
    `http://<GATEWAY_HOST>:<port>`, submit its flag.
 
@@ -385,7 +385,7 @@ GATEWAY_HOST=<VPS-PUBLIC-IP>                  # where players reach instances
 
 1. `wg show` on both ends — recent handshake on each peer, and
    `ping 10.8.0.2` from the VPS (and vice versa).
-2. Admin → **Start test instance** → the card shows
+2. Admin → **Instancia de prueba** → the card shows
    `http://<VPS-IP>:<port>`; connect from a machine **outside** the
    venue network: `curl http://<VPS-IP>:<port>` (TCP), and a UDP client
    if the challenge uses UDP. Testing `10.8.0.2:<port>` from the VPS

@@ -32,7 +32,7 @@ export default async function RootLayout({
   const session = await getServerSession(authOptions);
 
   return (
-    <html lang="en">
+    <html lang="es">
       <body className={`${robotoMono.variable} ${inter.variable}`}>
         <Providers session={session}>
           <Background3D />

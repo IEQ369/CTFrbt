@@ -101,7 +101,7 @@ export default function TeamEditModal({
       onClose();
     } catch (err) {
       const errorMsg =
-        err instanceof Error ? err.message : "Failed to update team";
+        err instanceof Error ? err.message : "No se pudo actualizar el equipo";
       setError(errorMsg);
     } finally {
       setIsSaving(false);
@@ -209,7 +209,7 @@ export default function TeamEditModal({
               onChange={(e) => setCode(e.target.value)}
               maxLength={12}
               disabled={isSaving}
-              placeholder="up to 12 characters"
+              placeholder="hasta 12 caracteres"
               style={{
                 width: "100%",
                 fontSize: "12px",

@@ -61,7 +61,8 @@ export default function LoadingSpinner4() {
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        minHeight: "240px",
+        width: "100%",
+        height: "calc(var(--loader-size) * 1.2)",
         position: "relative",
         color: "var(--fg-dim)",
         fontSize: "14px",
@@ -101,8 +102,8 @@ export default function LoadingSpinner4() {
           src="/loading-gif-2.gif"
           alt="Loading"
           style={{
-            width: "200px",
-            height: "200px",
+            width: "var(--loader-size)",
+            height: "var(--loader-size)",
             objectFit: "cover",
             objectPosition: "center",
           }}

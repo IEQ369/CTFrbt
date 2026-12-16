@@ -171,8 +171,8 @@ export default function RecaptchaWidget({
             marginBottom: "16px",
           }}
         >
-          <strong>reCAPTCHA (Dev Mode)</strong> — Site key not configured.
-          Verification is skipped in development.
+          <strong>reCAPTCHA (Dev Mode)</strong> — Site key not configured. En
+          desarrollo se omite la verificación.
         </div>
       );
     }
@@ -194,7 +194,7 @@ export default function RecaptchaWidget({
         }}
       >
         <p style={{ margin: "0 0 6px 0" }}>
-          Failed to load reCAPTCHA. Please refresh the page.
+          No se pudo cargar reCAPTCHA. Recarga la página.
         </p>
       </div>
     );

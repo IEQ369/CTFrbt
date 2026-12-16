@@ -144,8 +144,7 @@ export async function POST(request: Request) {
       if (!myFlag && !owner) {
         return NextResponse.json(
           {
-            error:
-              "Todavía no tienes una flag asignada para este reto. Avisa a un organizador.",
+            error: "No team flag has been issued for this challenge yet",
           },
           { status: 409 },
         );

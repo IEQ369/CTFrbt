@@ -22,7 +22,7 @@ export function CategoryView({ category }: { category: string }) {
       const byCategory = data.challengesByCategory || {};
       setChallenges(byCategory[category] || []);
     } catch {
-      toast.error("Failed to load challenges");
+      toast.error("No se pudieron cargar los retos");
     } finally {
       setLoading(false);
     }
@@ -38,7 +38,7 @@ export function CategoryView({ category }: { category: string }) {
       <div
         style={{ color: "var(--fg-dim)", fontSize: "14px", padding: "10px 0" }}
       >
-        Loading {category} challenges...
+        Cargando retos de {category}...
       </div>
     );
   }
@@ -48,7 +48,7 @@ export function CategoryView({ category }: { category: string }) {
       <div
         style={{ color: "var(--fg-dim)", fontSize: "14px", padding: "10px 0" }}
       >
-        No challenges available in {category}.
+        No hay retos disponibles en {category}.
       </div>
     );
   }

@@ -32,6 +32,8 @@ export default function AnnouncementsView({
   onSubmit,
   onDelete,
 }: AnnouncementsViewProps) {
+  if (loading) return <LoadingSpinner />;
+
   return (
     <>
       <div className="card" style={{ marginBottom: "20px" }}>
@@ -80,11 +82,9 @@ export default function AnnouncementsView({
         >
           Published Announcements
         </h2>
-        {loading ? (
-          <LoadingSpinner />
-        ) : announcements.length === 0 ? (
+        {announcements.length === 0 ? (
           <p style={{ fontSize: "12px", color: "var(--fg-dim)" }}>
-            No announcements yet
+            Todavía no hay anuncios
           </p>
         ) : (
           <div

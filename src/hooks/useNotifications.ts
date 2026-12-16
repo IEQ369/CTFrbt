@@ -68,7 +68,7 @@ export function useNotifications(): UseNotificationsReturn {
             return {
               id: `freeze-${freezeWarning.freezeAt}`,
               type: "freeze-warning" as const,
-              message: `Leaderboard se congelará en ${freezeWarning.minutesRemaining} minuto${freezeWarning.minutesRemaining !== 1 ? "s" : ""}`,
+              message: `La clasificación se congelará en ${freezeWarning.minutesRemaining} minuto${freezeWarning.minutesRemaining !== 1 ? "s" : ""}`,
               timestamp: Date.now(),
               autoHide: true,
               autoHideDelay: 10_000,
@@ -79,7 +79,8 @@ export function useNotifications(): UseNotificationsReturn {
             return {
               id: `freeze-${freezeWarning.freezeAt}`,
               type: "freeze-warning" as const,
-              message: "Leaderboard frozen — only admins see real-time updates",
+              message:
+                "Clasificación congelada: solo los administradores ven los cambios",
               timestamp: Date.now(),
               autoHide: true,
               autoHideDelay: 10_000,

@@ -1,5 +1,6 @@
 "use client";
 
+import { serverMessage } from "@/lib/server-messages";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
 import LoadingSpinner from "../ui/LoadingSpinner";
@@ -53,7 +54,7 @@ export default function TeamsView({ onTeamUpdated }: TeamsViewProps) {
       const data = await res.json();
       setTeams(data.teams || []);
     } catch {
-      toast.error("Failed to load teams");
+      toast.error("No se pudieron cargar los equipos");
     } finally {
       setLoading(false);
     }
@@ -88,10 +89,12 @@ export default function TeamsView({ onTeamUpdated }: TeamsViewProps) {
     const data = await res.json();
 
     if (!res.ok) {
-      throw new Error(data.error || "Failed to update team");
+      throw new Error(
+        serverMessage(data.error, "No se pudo actualizar el equipo"),
+      );
     }
 
-    toast.success(`Team "${data.team.name}" updated`);
+    toast.success(`Equipo "${data.team.name}" actualizado`);
     setTeams((currentTeams) =>
       currentTeams.map((t) =>
         t.id === editingTeam.id ? { ...t, ...data.team } : t,
@@ -103,7 +106,7 @@ export default function TeamsView({ onTeamUpdated }: TeamsViewProps) {
   const deleteTeam = async (id: string, name: string) => {
     if (
       !confirm(
-        `Delete team "${name}"? Members will be removed from the team. This cannot be undone.`,
+        `¿Eliminar el equipo "${name}"? Se borran sus envíos y puntos, y sus miembros quedan sin equipo. No se puede deshacer.`,
       )
     )
       return;
@@ -115,15 +118,15 @@ export default function TeamsView({ onTeamUpdated }: TeamsViewProps) {
 
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to delete team");
+        toast.error(serverMessage(data.error, "No se pudo eliminar el equipo"));
         return;
       }
 
-      toast.success(`Team "${name}" deleted`);
+      toast.success(`Equipo "${name}" eliminado`);
       setTeams((currentTeams) => currentTeams.filter((t) => t.id !== id));
       onTeamUpdated?.();
     } catch {
-      toast.error("Failed to delete team");
+      toast.error("No se pudo eliminar el equipo");
     }
   };
 

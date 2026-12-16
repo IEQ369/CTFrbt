@@ -26,7 +26,7 @@ export async function GET() {
     include: {
       flags: true,
       files: true,
-      hints: true,
+      hints: { include: { _count: { select: { teamHints: true } } } },
       unlockConditions: true,
       containerConfig: true,
       _count: {
